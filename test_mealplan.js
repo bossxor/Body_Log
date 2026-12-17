@@ -1,0 +1,43 @@
+const { spawn } = require("child_process");
+const DIR = "/workspace/saybis/2026-12-17/tracker-app";
+const PORT = 9342;
+const chrome = spawn("google-chrome", ["--headless=new", "--no-sandbox", "--disable-gpu", "--remote-debugging-port=" + PORT, "--user-data-dir=/tmp/saybis-chrome-prof10", "about:blank"], { stdio: "ignore" });
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+async function getWs() { for (let i = 0; i < 40; i++) { try { const l = await (await fetch("http://127.0.0.1:" + PORT + "/json")).json(); const p = l.find(t => t.type === "page"); if (p) return p.webSocketDebuggerUrl; } catch (e) {} await sleep(250); } throw new Error("no chrome"); }
+(async () => {
+  const ws = new WebSocket(await getWs()); await new Promise(r => ws.onopen = r);
+  let id = 0; const pending = {}; const events = [];
+  ws.onmessage = (m) => { const d = JSON.parse(m.data); if (d.id && pending[d.id]) { pending[d.id](d); delete pending[d.id]; } else events.push(d); };
+  const send = (method, params = {}) => new Promise(r => { const i = ++id; pending[i] = r; ws.send(JSON.stringify({ id: i, method, params })); });
+  const ev = async (expr) => { const r = await send("Runtime.evaluate", { expression: expr, awaitPromise: true, returnByValue: true }); if (r.result.exceptionDetails) return "EXC " + (r.result.exceptionDetails.exception && r.result.exceptionDetails.exception.description); return r.result.result.value; };
+  const results = []; const check = (n, c, info) => results.push((c ? "PASS " : "FAIL ") + n + (info !== undefined ? " :: " + info : ""));
+  await send("Page.enable"); await send("Runtime.enable");
+  await send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+  const url = "file://" + DIR + "/index.html";
+  const reload = async () => { await send("Page.navigate", { url }); await sleep(800); };
+  const setDate = (d) => ev("document.getElementById('date').value='" + d + "'; document.getElementById('date').dispatchEvent(new Event('change'))");
+  const plan = () => ev("(document.getElementById('mealPlanList')||{}).innerText || ''");
+  await reload(); await ev("localStorage.clear()"); await reload();
+
+  await setDate("2026-12-17");
+  let t = await plan();
+  check("12/17 식단 예시 표시", t.includes("오트밀 달걀") && t.includes("순두부찌개 백반") && t.includes("닭가슴살 샐러드 + 고구마"), t.replace(/\n/g, " | "));
+  check("기존 오늘의 루틴 그대로", (await ev("document.getElementById('routine').innerText")).includes("계단 + 걷기"));
+  await setDate("2026-12-25");
+  t = await plan();
+  check("12/25 크리스마스 모임 안내", t.includes("크리스마스 모임이면"), t.replace(/\n/g, " | "));
+  await setDate("2027-01-01");
+  t = await plan();
+  check("01/01 떡국 안내", t.includes("떡국이면"), t.replace(/\n/g, " | "));
+  await setDate("2027-01-06");
+  t = await plan();
+  check("01/06 3주 돌아보기", t.includes("3주 돌아보기"), t.replace(/\n/g, " | "));
+  await setDate("2027-01-07");
+  check("3주 기간 밖이면 식단 예시 없음", !(await ev("!!document.getElementById('mealPlanBox')")));
+  await setDate("2026-12-17");
+  check("모바일 가로 넘침 없음", await ev("document.documentElement.scrollWidth <= window.innerWidth + 1"));
+  const errs = events.filter(e => e.method === "Runtime.exceptionThrown");
+  check("JS 오류 없음", errs.length === 0, errs.map(e => e.params.exceptionDetails.text).join(" ;; "));
+  console.log(results.join("\n"));
+  ws.close(); chrome.kill();
+})().catch(e => { console.error("ERROR", e); chrome.kill(); process.exit(1); });
