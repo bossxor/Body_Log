@@ -1,0 +1,5 @@
+node_modules/
+.DS_Store
+uploads/
+screenshot_*.png
+export_compat_check/
