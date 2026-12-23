@@ -1,0 +1,93 @@
+name: Verify and publish BodyLog v0.1.0
+on:
+  push:
+    branches: [release/bodylog-v0.1.0]
+    paths: [.github/workflows/release-v0.1.0.yml]
+permissions:
+  contents: read
+concurrency:
+  group: bodylog-release-v0.1.0
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 65fc87bc402a1e11e1753e1e61a548487fa86e2b
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Test browser features and offline reload
+        shell: bash
+        run: |
+          set -euo pipefail
+          command -v google-chrome
+          google-chrome --version
+          export QA_DIR="$RUNNER_TEMP/bodylog-qa/tracker-app"
+          mkdir -p "$QA_DIR"
+          cp -a . "$QA_DIR/"
+          python3 - <<'PY'
+          import os, pathlib, datetime
+          p=pathlib.Path(os.environ['QA_DIR'])
+          for f in p.glob('test_*.js'):
+              f.write_text(f.read_text().replace('/workspace/saybis/2026-12-17/tracker-app', str(p)).replace('/workspace/saybis/2026-12-17/selfcare_log.csv', str(p.parent/'selfcare_log.csv')))
+          # Synthetic, blank legacy rows; no private fixture or real records.
+          rows=['날짜,아침운동,퇴근후운동,운동분,식단체크,야식,잠든시각,메모']
+          rows += [(datetime.date(2026,12,17)+datetime.timedelta(days=i)).isoformat()+',,,,,,,' for i in range(21)]
+          (p.parent/'selfcare_log.csv').write_text('\n'.join(rows)+'\n',encoding='utf-8')
+          PY
+          cd "$QA_DIR"
+          for suite in app features streak meal theme waist report mealplan; do
+            timeout 90s node "test_${suite}.js" | tee "$RUNNER_TEMP/test-${suite}.log"
+            grep -q '^PASS ' "$RUNNER_TEMP/test-${suite}.log"
+            if grep -q '^FAIL ' "$RUNNER_TEMP/test-${suite}.log"; then exit 1; fi
+          done
+          timeout 60s node test_pwa.js | tee "$RUNNER_TEMP/test-pwa.log"
+          grep -q 'SW 등록: http://127.0.0.1:' "$RUNNER_TEMP/test-pwa.log"
+          grep -q '매니페스트 오류: \[\]' "$RUNNER_TEMP/test-pwa.log"
+          grep -q '앱동작=true / online=false' "$RUNNER_TEMP/test-pwa.log"
+          grep -q '/index.html' "$RUNNER_TEMP/test-pwa.log"
+          echo "Passed assertions: $(grep -h '^PASS ' "$RUNNER_TEMP"/test-*.log | wc -l)"
+      - name: Package runtime files only
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          zip -j dist/BodyLog-0.1.0-web.zip index.html manifest.webmanifest sw.js icon.svg icon-192.png icon-512.png
+          unzip -t dist/BodyLog-0.1.0-web.zip
+          cd dist
+          sha256sum BodyLog-0.1.0-web.zip > SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bodylog-release
+          path: dist/
+  publish:
+    needs: verify
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: bodylog-release
+          path: dist
+      - name: Publish first release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          (cd dist && sha256sum -c SHA256SUMS.txt)
+          cat > release-notes.md <<'EOF'
+          ## 바디로그 0.1.0
+          운동·체중·식단·수면 기록, 운동 추천, 인터벌 타이머, 횟수·세트 카운터, 주간 리포트, CSV/JSON 백업을 제공하는 모바일 친화형 웹앱(PWA)입니다.
+          
+          **사용법:** BodyLog-0.1.0-web.zip을 내려받아 압축을 풀고 index.html을 브라우저에서 엽니다. 홈 화면 설치 및 서비스 워커는 HTTPS 또는 localhost로 제공할 때 지원됩니다. Android APK는 아닙니다. 기록은 브라우저 저장소에 남으며 사이트 데이터 삭제 전 백업하세요.
+          
+          **검증:** 실제 배포 소스에 대해 기본 기록·합성 CSV·운동 추천·타이머·카운터·연속 기록·식사·테마·허리둘레·보고서·식단 예시 및 PWA 오프라인 재접속 테스트를 실행했습니다. 원본 외부 개인 문서와 비교하는 테스트 및 실제 스마트폰 설치·센서·진동은 검증하지 않았습니다.
+          EOF
+          gh release create v0.1.0 dist/BodyLog-0.1.0-web.zip dist/SHA256SUMS.txt --target 65fc87bc402a1e11e1753e1e61a548487fa86e2b --title "바디로그 v0.1.0" --notes-file release-notes.md --latest
