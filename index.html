@@ -1,0 +1,1571 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#5b8def">
+<title>바디로그 (BodyLog)</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="바디로그">
+<style>
+  :root { --bg:#f4f6fb; --card:#fff; --ink:#1f2937; --sub:#6b7280; --line:#e5e7eb; --pri:#5b8def; --pri2:#8b5cf6; --ok:#10b981; --warn:#f59e0b; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif; font-size:15px; }
+  .wrap { max-width:480px; margin:0 auto; padding:14px 12px 40px; }
+  header { display:flex; justify-content:space-between; align-items:baseline; margin:4px 2px 12px; }
+  h1 { font-size:20px; margin:0; }
+  .muted { color:var(--sub); font-size:12.5px; }
+  .card { background:var(--card); border-radius:14px; padding:14px; margin-bottom:12px; box-shadow:0 1px 3px rgba(0,0,0,.06); }
+  .card h2 { font-size:15px; margin:0 0 10px; display:flex; justify-content:space-between; align-items:center; }
+  label { display:block; font-size:13px; color:var(--sub); margin:8px 0 4px; }
+  input[type=text], input[type=number], input[type=date], input[type=time], select, textarea {
+    width:100%; font-size:16px; padding:9px 10px; border:1px solid var(--line); border-radius:10px; background:#fff; color:var(--ink); }
+  textarea { min-height:56px; resize:vertical; }
+  .row { display:flex; gap:8px; } .row > div { flex:1; min-width:0; }
+  .checks label { display:flex; align-items:center; gap:8px; color:var(--ink); font-size:14px; margin:6px 0; }
+  .checks input { width:20px; height:20px; accent-color:var(--pri); }
+  button { font-size:14px; border:0; border-radius:10px; padding:10px 12px; background:var(--pri); color:#fff; font-weight:600; }
+  button.sec { background:#eef2ff; color:#3730a3; }
+  button.ghost { background:#f3f4f6; color:var(--ink); }
+  button.sm { padding:6px 10px; font-size:13px; }
+  button.on { background:var(--pri2); color:#fff; }
+  .btns { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
+  .btns > * { flex:1; }
+  .datenav { display:flex; gap:6px; align-items:center; }
+  .datenav input { flex:1; }
+  .routine li { margin:3px 0; }
+  .routine ul { padding-left:18px; margin:6px 0; }
+  .tag { display:inline-block; font-size:12px; padding:2px 8px; border-radius:999px; background:#eef2ff; color:#3730a3; margin-right:4px; }
+  .stats { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .stat { background:#f8fafc; border-radius:10px; padding:8px 10px; }
+  .stat b { display:block; font-size:17px; margin-top:2px; }
+  .goalbar { height:10px; background:#e5e7eb; border-radius:999px; overflow:hidden; margin-top:8px; }
+  .goalbar > i { display:block; height:100%; background:linear-gradient(90deg,var(--pri),var(--ok)); width:0; }
+  svg { width:100%; height:auto; display:block; }
+  table { width:100%; border-collapse:collapse; font-size:12.5px; }
+  th, td { border-bottom:1px solid var(--line); padding:5px 3px; text-align:center; white-space:nowrap; }
+  th { color:var(--sub); font-weight:500; }
+  .scroll { overflow-x:auto; }
+  #msg { position:fixed; left:50%; bottom:18px; transform:translateX(-50%); background:#111827; color:#fff; padding:9px 14px; border-radius:10px; font-size:13px; opacity:0; transition:opacity .2s; pointer-events:none; max-width:90%; }
+  #msg.show { opacity:.92; }
+  .foot { text-align:center; }
+
+  /* 추가 기능: 운동 추천 · 인터벌 타이머 · 횟수 카운터 */
+  .seg { display:flex; gap:6px; margin:4px 0 6px; }
+  .seg button { flex:1; background:#f3f4f6; color:var(--ink); padding:9px 6px; font-weight:500; }
+  .seg button.on { background:var(--pri); color:#fff; font-weight:600; }
+  .rec-item { display:flex; justify-content:space-between; gap:8px; padding:7px 0; border-bottom:1px dashed var(--line); font-size:14px; }
+  .rec-item:last-child { border-bottom:0; }
+  .rec-item .amt { color:var(--pri2); font-weight:600; white-space:nowrap; }
+  .rec-block { margin-top:8px; }
+  .rec-block h3 { font-size:13.5px; margin:6px 0 2px; color:var(--sub); }
+  #timerBox { text-align:center; border-radius:14px; padding:14px 8px; margin:10px 0; background:#eef2ff; transition:background .2s; }
+  #timerBox.work { background:#dcfce7; } #timerBox.rest { background:#fef3c7; } #timerBox.prep { background:#e0e7ff; } #timerBox.done { background:#fce7f3; }
+  #timerPhase { font-size:18px; font-weight:700; }
+  #timerLeft { font-size:84px; font-weight:800; line-height:1.05; font-variant-numeric:tabular-nums; letter-spacing:-2px; }
+  #timerInfo { font-size:13px; color:var(--sub); }
+  #timerNext { font-size:13px; margin-top:2px; }
+  .grid4 { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  #cntNum { font-size:96px; font-weight:800; text-align:center; line-height:1.1; font-variant-numeric:tabular-nums; }
+  #cntPlus { width:100%; font-size:34px; padding:26px 0; border-radius:18px; margin-top:6px; }
+  #cntPlus:active { transform:scale(.98); background:#4a78d6; }
+  .sets li { margin:3px 0; }
+  .pill { font-size:12px; padding:2px 8px; border-radius:999px; background:#f3f4f6; }
+  /* 어두운 화면 */
+  :root[data-theme=dark] { --bg:#0f172a; --card:#1e293b; --ink:#e5e7eb; --sub:#9ca3af; --line:#334155; color-scheme:dark; }
+  :root[data-theme=dark] input[type=text], :root[data-theme=dark] input[type=number], :root[data-theme=dark] input[type=date], :root[data-theme=dark] input[type=time], :root[data-theme=dark] select, :root[data-theme=dark] textarea { background:#0f172a; }
+  :root[data-theme=dark] .stat { background:#0f172a; }
+  :root[data-theme=dark] .pill { background:#334155; color:#e5e7eb; }
+  :root[data-theme=dark] .tag { background:#312e81; color:#c7d2fe; }
+  :root[data-theme=dark] .goalbar { background:#334155; }
+  :root[data-theme=dark] svg text[fill="#1f2937"] { fill:#e5e7eb; }
+  :root[data-theme=dark] svg line[stroke="#e5e7eb"] { stroke:#334155; }
+  :root[data-theme=dark] .seg button { background:#334155; color:#e5e7eb; }
+  :root[data-theme=dark] .seg button.on { background:var(--pri); color:#fff; }
+  :root[data-theme=dark] #timerBox { background:#1e2a4a; }
+  :root[data-theme=dark] #timerBox.work { background:#14352a; }
+  :root[data-theme=dark] #timerBox.rest { background:#3a2f12; }
+  :root[data-theme=dark] #timerBox.prep { background:#232a52; }
+  :root[data-theme=dark] #timerBox.done { background:#3b1f33; }
+  :root[data-theme=dark] button.ghost { background:#334155; color:#e5e7eb; }
+  :root[data-theme=dark] button.sec { background:#312e81; color:#c7d2fe; }
+  .habit { border:1px solid var(--line); border-radius:10px; padding:6px 10px; margin:6px 0; }
+  .habit summary { cursor:pointer; font-weight:600; }
+  .habit ul { padding-left:18px; margin:6px 0; }
+  .habit.pick { border-color:var(--pri); box-shadow:0 0 0 2px rgba(91,141,239,.35); }
+  #habitPick { margin-top:8px; padding:8px 10px; border-radius:10px; background:#eef2ff; color:#1f2937; }
+  :root[data-theme=dark] #habitPick { background:#1e2a4a; color:#e5e7eb; }
+  #themeBtn { background:transparent; color:var(--ink); border:1px solid var(--line); padding:4px 10px; font-size:13px; }
+  .headright { display:flex; gap:8px; align-items:center; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>바디로그</h1>
+    <div class="headright"><span class="muted" id="savedAt"></span><button type="button" id="themeBtn" aria-label="화면 밝기 바꾸기">🌙 어둡게</button></div>
+  </header>
+
+  <!-- 오늘 할 운동 (3주 루틴) -->
+  <section class="card" id="routineCard">
+    <h2>오늘의 루틴 <span class="muted" id="routineWeek"></span></h2>
+    <div id="routine"></div>
+  </section>
+
+  <!-- 습관 카드 (selfcare_habit_cards.md) -->
+  <section class="card" id="habitCard">
+    <h2>습관 카드 <span class="muted">바쁜 날 한 장만</span></h2>
+    <button class="sec sm" id="habitPickBtn" type="button">🃏 오늘의 카드 한 장 뽑기</button>
+    <div id="habitPick" hidden></div>
+    <details id="habitBox" style="margin-top:8px"><summary class="muted">카드 8장 모두 보기</summary><div id="habitList"></div></details>
+    <div class="muted" style="font-size:12px;margin-top:6px">건강 진단이나 식단 지시가 아니야. 아프거나 어지러우면 쉬면 돼.</div>
+  </section>
+
+
+  <!-- 운동 추천 -->
+  <section class="card" id="recCard">
+    <h2>운동 추천 <span class="muted" id="recDay"></span></h2>
+    <label>장소</label>
+    <div class="seg" id="recPlace"><button type="button" data-v="home" class="on">집</button><button type="button" data-v="gym">헬스장</button></div>
+    <label>목표</label>
+    <div class="seg" id="recGoal"><button type="button" data-v="loss" class="on">감량 위주</button><button type="button" data-v="habit">습관 들이기</button><button type="button" data-v="strength">근력 위주</button></div>
+    <label>가능한 시간</label>
+    <div class="seg" id="recTime"><button type="button" data-v="10">10분</button><button type="button" data-v="20" class="on">20분</button><button type="button" data-v="30">30분</button></div>
+    <label style="display:flex;align-items:center;gap:6px;color:var(--ink);font-size:14px"><input type="checkbox" id="recDumbbell" style="width:20px;height:20px"> 덤벨 있음 (집에서도 덤벨 운동 넣기)</label>
+    <div class="btns"><button id="recBtn" type="button">오늘 운동 추천받기</button></div>
+    <div id="recOut" style="margin-top:10px"></div>
+    <div class="btns" id="recActions" hidden>
+      <button class="sec sm" id="recToLog" type="button">추천 운동을 기록 칸에 넣기</button>
+      <button class="sec sm" id="recToTimer" type="button">이 루틴으로 타이머 맞추기</button>
+    </div>
+    <div class="muted" style="margin-top:8px">초보 기준 예시야. 통증이 있으면 멈추고, 몸 상태에 맞게 횟수를 줄여도 돼.</div>
+  </section>
+
+  <!-- 인터벌 타이머 -->
+  <section class="card" id="timerCard">
+    <h2>인터벌 타이머 <span class="muted" id="wakeInfo"></span></h2>
+    <label>프리셋</label>
+    <div class="seg" id="timerPresets">
+      <button type="button" data-p="tabata">타바타</button>
+      <button type="button" data-p="hiit30">30/30</button>
+      <button type="button" data-p="hiit40">40/20</button>
+      <button type="button" data-p="circuit">서킷</button>
+    </div>
+    <div class="grid4">
+      <div><label for="tWork">운동 (초)</label><input type="number" id="tWork" inputmode="numeric" min="1" max="3600" value="20"></div>
+      <div><label for="tRest">휴식 (초)</label><input type="number" id="tRest" inputmode="numeric" min="0" max="3600" value="10"></div>
+      <div><label for="tSets">세트 수 (라운드당)</label><input type="number" id="tSets" inputmode="numeric" min="1" max="50" value="8"></div>
+      <div><label for="tRounds">라운드</label><input type="number" id="tRounds" inputmode="numeric" min="1" max="20" value="1"></div>
+      <div><label for="tPrep">준비 (초)</label><input type="number" id="tPrep" inputmode="numeric" min="0" max="60" value="5"></div>
+      <div><label for="tRoundRest">라운드 사이 휴식 (초)</label><input type="number" id="tRoundRest" inputmode="numeric" min="0" max="600" value="60"></div>
+    </div>
+    <div class="checks" style="display:flex;gap:16px;margin-top:6px">
+      <label><input type="checkbox" id="tSound" checked> 소리</label>
+      <label><input type="checkbox" id="tVibe" checked> 진동</label>
+    </div>
+    <div id="timerBox">
+      <div id="timerPhase">준비 전</div>
+      <div id="timerLeft">--</div>
+      <div id="timerInfo"></div>
+      <div id="timerNext"></div>
+    </div>
+    <div class="btns">
+      <button id="tStart" type="button">시작</button>
+      <button class="ghost" id="tReset" type="button">리셋</button>
+    </div>
+    <div class="btns"><button class="sec sm" id="tToLog" type="button">끝난 운동 시간을 기록에 더하기</button></div>
+    <div class="muted" id="timerTotal" style="margin-top:6px"></div>
+  </section>
+
+  <!-- 횟수 카운터 -->
+  <section class="card" id="counterCard">
+    <h2>횟수 카운터 <span class="muted" id="cntDate"></span></h2>
+    <div class="row">
+      <div><label for="cntEx">운동 종류</label>
+        <select id="cntEx">
+          <option>스쿼트</option><option>푸시업</option><option>벽 푸시업</option><option>런지</option><option>힙 브리지</option>
+          <option>플랭크(초)</option><option>윗몸일으키기</option><option>버피</option><option>점핑잭</option><option>덤벨 로우</option>
+          <option>덤벨 숄더 프레스</option><option>덤벨 데드리프트</option><option value="__custom">직접 입력</option>
+        </select></div>
+      <div id="cntCustomWrap" hidden><label for="cntCustom">운동 이름</label><input type="text" id="cntCustom" placeholder="예: 턱걸이"></div>
+    </div>
+    <div id="cntNum">0</div>
+    <button id="cntPlus" type="button">+1</button>
+    <div class="btns">
+      <button class="ghost" id="cntMinus" type="button">-1</button>
+      <button class="ghost" id="cntReset" type="button">리셋</button>
+      <button class="sec" id="cntSaveSet" type="button">이 세트 저장</button>
+    </div>
+    <div class="muted" id="cntMergeInfo" style="margin-top:6px">세트를 저장하면 위에서 고른 날짜의 기록에 자동으로 합쳐져.</div>
+    <h3 style="font-size:13.5px;margin:10px 0 4px;color:var(--sub)">이 날짜의 세트 기록</h3>
+    <ul class="sets" id="cntSets" style="padding-left:18px;margin:4px 0"></ul>
+  </section>
+
+  <section class="card" id="mealCard">
+    <h2>식사 빠른 기록 <span class="muted" id="mealDate"></span></h2>
+    <p class="muted" style="margin:0 0 6px;font-size:12px">식단 가이드 메뉴 카드를 고르면 대략 칼로리(가운데 값)가 채워져. 직접 고쳐도 돼. 칼로리는 참고값이야.</p>
+    <div class="row">
+      <div><label for="mealWhen">끼니</label>
+        <select id="mealWhen"><option>아침</option><option selected>점심</option><option>저녁</option><option>간식</option></select></div>
+      <div><label for="mealMenu">메뉴</label>
+        <select id="mealMenu"></select></div>
+    </div>
+    <div class="row">
+      <div id="mealCustomWrap" hidden><label for="mealCustom">메뉴 이름</label><input type="text" id="mealCustom" placeholder="예: 김밥 1줄"></div>
+      <div><label for="mealKcal">대략 kcal</label><input type="number" id="mealKcal" inputmode="numeric" min="0" max="5000" placeholder="모르면 비워도 돼"></div>
+    </div>
+    <div class="btns"><button class="sec" id="mealAdd" type="button">식사 추가</button></div>
+    <div class="stats" id="mealTotal" style="margin-top:8px"></div>
+    <h3 style="font-size:13.5px;margin:10px 0 4px;color:var(--sub)">이 날짜의 식사 기록</h3>
+    <ul class="sets" id="mealList" style="padding-left:18px;margin:4px 0"></ul>
+  </section>
+
+  <!-- 입력 -->
+  <section class="card">
+    <h2>하루 기록</h2>
+    <div class="datenav">
+      <button class="ghost sm" id="prevDay" type="button">◀</button>
+      <input type="date" id="date">
+      <button class="ghost sm" id="nextDay" type="button">▶</button>
+      <button class="sec sm" id="todayBtn" type="button">오늘</button>
+    </div>
+
+    <div class="row">
+      <div><label for="weight">체중 (kg)</label><input type="number" id="weight" inputmode="decimal" step="0.1" min="20" max="300" placeholder="예: 78.4"></div>
+      <div><label for="waist">허리둘레 (cm, 선택)</label><input type="number" id="waist" inputmode="decimal" step="0.1" min="30" max="250" placeholder="예: 88.5"></div>
+      <div><label for="minutes">운동 시간 (분)</label><input type="number" id="minutes" inputmode="numeric" min="0" max="600" placeholder="예: 20"></div>
+    </div>
+
+    <div class="row">
+      <div><label for="morning">아침 운동 (종류)</label><input type="text" id="morning" placeholder="예: 맨몸 5분"></div>
+      <div><label for="evening">퇴근 후 운동 (종류)</label><input type="text" id="evening" placeholder="예: 걷기"></div>
+    </div>
+    <div class="btns">
+      <button class="ghost sm" id="fillRoutine" type="button">오늘 루틴 운동 채우기</button>
+      <button class="ghost sm" id="restBtn" type="button">오늘은 휴식</button>
+    </div>
+
+    <label>식단 체크 (<span id="dietCount">0</span>/6)</label>
+    <div class="checks" id="dietChecks"></div>
+
+    <div class="row">
+      <div><label for="snack">야식</label>
+        <select id="snack"><option value="">안 먹음</option><option value="O">먹음</option></select></div>
+      <div><label for="snackNote" id="snackNoteLabel">야식 내용 (선택)</label><input type="text" id="snackNote" placeholder="예: 과자"></div>
+    </div>
+
+    <div class="row">
+      <div><label for="slept">잠든 시각</label><input type="time" id="slept"></div>
+      <div><label for="woke">일어난 시각</label><input type="time" id="woke"></div>
+      <div><label for="sleepHours">수면 (시간)</label><input type="number" id="sleepHours" inputmode="decimal" step="0.1" min="0" max="24" placeholder="자동"></div>
+    </div>
+    <div class="muted" id="sleepHint" style="margin-top:4px"></div>
+
+    <label for="memo">메모</label>
+    <textarea id="memo" placeholder="한 줄 메모"></textarea>
+
+    <div class="btns">
+      <button id="saveBtn" type="button">저장</button>
+      <button class="ghost" id="clearDayBtn" type="button">이 날 기록 비우기</button>
+    </div>
+  </section>
+
+  <!-- 목표 -->
+  <section class="card">
+    <h2>목표 체중</h2>
+    <div class="row">
+      <div><label for="startWeight">시작 체중 (kg)</label><input type="number" id="startWeight" inputmode="decimal" step="0.1" placeholder="비우면 첫 기록"></div>
+      <div><label for="goalWeight">목표 체중 (kg)</label><input type="number" id="goalWeight" inputmode="decimal" step="0.1" placeholder="예: 72"></div>
+    </div>
+    <div class="btns"><button class="sec sm" id="saveGoal" type="button">목표 저장</button></div>
+    <div id="goalInfo" style="margin-top:10px"></div>
+    <div class="goalbar"><i id="goalFill"></i></div>
+  </section>
+
+  <!-- 그래프 -->
+  <section class="card">
+    <h2>체중 그래프
+      <span><button class="sm on" id="range7" type="button">7일</button> <button class="sm ghost" id="range30" type="button">30일</button></span>
+    </h2>
+    <div id="chart"></div>
+    <div class="muted" id="chartInfo"></div>
+  </section>
+
+  <!-- 주간 합계 -->
+  <section class="card" id="waistCard">
+    <h2>허리둘레 <span class="muted" id="waistInfo"></span></h2>
+    <div id="waistChart"></div>
+    <div class="stats" id="waistStats" style="margin-top:8px"></div>
+    <p class="muted" style="margin:6px 0 0;font-size:12px">하루 기록의 「허리둘레」 칸에 적으면 고른 날짜까지 최근 기록을 보여 줘. 재는 위치와 시간대를 비슷하게 맞추면 비교하기 쉬워.</p>
+  </section>
+
+  <section class="card">
+    <h2>주간 합계 <span class="muted" id="weekLabel"></span></h2>
+    <div class="stats" id="weekStats"></div>
+    <div class="stats" id="streakStats" style="margin-top:8px"></div>
+    <p class="muted" id="streakNote" style="margin:6px 0 0;font-size:12px">연속 기록은 고른 날짜부터 거꾸로 세어. 고른 날짜를 아직 안 적었으면 전날부터 세. "휴식"이라고 적은 날도 기록한 날로 쳐.</p>
+  </section>
+
+  <section class="card" id="reportCard">
+    <h2>주간 보고서 <span class="muted" id="reportLabel"></span></h2>
+    <div class="btns" style="margin-bottom:8px">
+      <button class="ghost sm" id="reportPrev" type="button">◀ 지난주</button>
+      <button class="sec sm" id="reportThis" type="button">고른 날짜 주</button>
+      <button class="ghost sm" id="reportNext" type="button">다음주 ▶</button>
+    </div>
+    <div class="stats" id="reportStats"></div>
+    <div class="scroll" style="margin-top:8px"><table id="reportTable"></table></div>
+    <div class="btns" style="margin-top:8px"><button class="sec" id="reportCopy" type="button">보고서 글 복사</button><button class="ghost" id="reportDownload" type="button">보고서 파일 저장</button></div>
+    <textarea id="reportText" readonly aria-label="주간 보고서 글" style="margin-top:8px;min-height:120px;font-size:12.5px"></textarea>
+    <p class="muted" style="margin:6px 0 0;font-size:12px">월~일 한 주 기준이야. weekly_report.py 보고서와 같은 항목(기록한 날, 운동, 식단 체크, 야식, 잠든 시각, 체중, 식사 기록)과 지난주 비교를 보여 줘.</p>
+  </section>
+
+  <!-- 최근 기록 -->
+  <section class="card">
+    <h2>최근 기록</h2>
+    <div class="scroll"><table id="recentTable"></table></div>
+  </section>
+
+  <!-- CSV -->
+  <section class="card">
+    <h2>CSV 내보내기 · 가져오기</h2>
+    <div class="muted">열: 날짜,아침운동,퇴근후운동,운동분,식단체크,야식,잠든시각,메모 + 체중,일어난시각,수면시간,식단항목 (뒤에 붙은 열은 weekly_summary.py 등 기존 스크립트에 영향 없음)</div>
+    <div class="btns">
+      <button class="sec" id="exportBtn" type="button">CSV 내보내기</button>
+      <button class="sec" id="importBtn" type="button">CSV 가져오기</button>
+    </div>
+    <input type="file" id="importFile" accept=".csv,text/csv" hidden>
+    <label style="display:flex;align-items:center;gap:6px;margin-top:8px"><input type="checkbox" id="importReplace"> 가져올 때 기존 기록을 모두 지우고 새로 넣기</label>
+    <div class="btns"><button class="ghost sm" id="backupBtn" type="button">전체 백업(JSON)</button><button class="ghost sm" id="restoreBtn" type="button">백업 불러오기(JSON)</button></div>
+    <input type="file" id="restoreFile" accept=".json,application/json" hidden>
+  </section>
+
+  <p class="muted foot">기록은 이 브라우저 안에만 저장돼. 서버로 보내지 않아.</p>
+</div>
+<div id="msg"></div>
+
+<script>
+(function () {
+  "use strict";
+  var KEY = "saybis_selfcare_v1";
+  var DIET = [
+    "아침을 거르지 않았거나, 거른 날엔 점심을 과식하지 않았다",
+    "끼니마다 채소나 단백질을 먼저 먹었다",
+    "단 음료 대신 물·무가당 차를 마셨다",
+    "밤 9시 이후 야식을 먹지 않았다",
+    "물을 자주 마셨다",
+    "배달·외식 때 양을 한 번 생각했다"
+  ];
+  // selfcare_3week_routine.md 4번 주간 계획
+  var PLAN = {
+    0: { morning: "휴식", evening: "휴식", note: "다음 주 계획 5분 · 기록 정리" },
+    1: { morning: "A 아침 5분 맨몸", evening: "걷기 15분", note: "한 주 시작, 가볍게" },
+    2: { morning: "A 아침 5분 맨몸", evening: "근력 루틴", note: "" },
+    3: { morning: "A 아침 5분 맨몸", evening: "걷기 15분", note: "" },
+    4: { morning: "A 아침 5분 맨몸", evening: "계단 + 걷기", note: "" },
+    5: { morning: "A 아침 5분 맨몸", evening: "근력 루틴", note: "한 주 기록 돌아보기" },
+    6: { morning: "늦잠 OK, 가벼운 스트레칭", evening: "산책 30분", note: "약속 있으면 걷기만" }
+  };
+  var MENU_A = ["제자리 걷기 또는 가볍게 뛰기 1분", "스쿼트 10회 × 2세트", "벽 푸시업 10회 × 2세트", "플랭크 20~30초 × 2세트", "숨 고르기 30초"];
+  var MENU_STRENGTH = ["런지 8회씩 × 2세트", "힙 브리지 12회 × 2세트", "사이드 플랭크 좌우 20초 × 2세트"];
+  var COLS = ["날짜", "아침운동", "퇴근후운동", "운동분", "식단체크", "야식", "잠든시각", "메모", "체중", "일어난시각", "수면시간", "식단항목", "세트기록", "식사기록", "허리둘레"];
+  var DOW = ["일", "월", "화", "수", "목", "금", "토"];
+
+  var state = load();
+  var range = 7;
+  var $ = function (id) { return document.getElementById(id); };
+
+  function load() {
+    try {
+      var s = JSON.parse(localStorage.getItem(KEY) || "null");
+      if (s && typeof s === "object") { s.days = s.days || {}; s.settings = s.settings || {}; return s; }
+    } catch (e) {}
+    return { days: {}, settings: {} };
+  }
+  function save() {
+    localStorage.setItem(KEY, JSON.stringify(state));
+    $("savedAt").textContent = "저장됨 " + new Date().toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" });
+  }
+  function toast(t) { var m = $("msg"); m.textContent = t; m.classList.add("show"); clearTimeout(toast._t); toast._t = setTimeout(function () { m.classList.remove("show"); }, 2200); }
+
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+  function iso(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+  function parseIso(s) { var p = String(s).split("-").map(Number); return new Date(p[0], p[1] - 1, p[2]); }
+  function addDays(s, n) { var d = parseIso(s); d.setDate(d.getDate() + n); return iso(d); }
+  function todayIso() { return iso(new Date()); }
+  function num(v) { if (v === "" || v === null || v === undefined) return null; var n = Number(v); return isFinite(n) ? n : null; }
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  var NO = ["", "x", "X", "휴식", "-", "아니오", "안함", "안 함"];
+  var NO_SNACK = ["", "x", "X", "-", "아니오", "없음", "안먹음", "안 먹음"];
+  function didEx(r) { return NO.indexOf(String(r.morning || "").trim()) < 0 || NO.indexOf(String(r.evening || "").trim()) < 0 || (num(r.minutes) || 0) > 0; }
+  function hadSnack(r) { return NO_SNACK.indexOf(String(r.snack || "").trim()) < 0; }
+
+  function sleepHoursCalc(slept, woke) {
+    if (!/^\d{2}:\d{2}$/.test(slept || "") || !/^\d{2}:\d{2}$/.test(woke || "")) return null;
+    var a = slept.split(":").map(Number), b = woke.split(":").map(Number);
+    var m = (b[0] * 60 + b[1]) - (a[0] * 60 + a[1]);
+    if (m <= 0) m += 24 * 60;
+    return Math.round(m / 6) / 10;
+  }
+
+  // ---------- 루틴 ----------
+
+  // ---------- 오늘의 식단 (3주 식단 가이드) ----------
+  var MEAL_PLAN = {
+    "2026-12-17": ["오트밀 달걀", "순두부찌개 백반", "닭가슴살 샐러드 + 고구마"],
+    "2026-12-18": ["플레인 요거트 + 바나나", "닭가슴살 비빔밥", "고등어구이 정식"],
+    "2026-12-19": ["삶은 달걀 + 통밀빵", "콩나물국밥", "샤브샤브·월남쌈"],
+    "2026-12-20": ["고구마 + 달걀", "두부 김치찜", "소고기 미역국 + 잡곡밥"],
+    "2026-12-21": ["오트밀 달걀", "닭가슴살 비빔밥", "두부 김치찜"],
+    "2026-12-22": ["삶은 달걀 + 방울토마토", "순두부찌개 백반", "닭가슴살 샐러드 + 고구마"],
+    "2026-12-23": ["플레인 요거트 + 견과 조금", "고등어구이 정식", "콩나물국밥"],
+    "2026-12-24": ["오트밀 달걀", "두부 유부초밥 + 샐러드", "모임이면 외식 요령 참고, 아니면 샤브샤브"],
+    "2026-12-25": ["고구마 + 요거트", "크리스마스 모임이면 외식 요령 참고", "모임 다음 끼니는 가볍게"],
+    "2026-12-26": ["삶은 달걀 + 통밀빵", "닭가슴살 비빔밥", "소고기 미역국 + 잡곡밥"],
+    "2026-12-27": ["오트밀 + 바나나", "순두부찌개 백반", "닭가슴살 샐러드 + 두부"],
+    "2026-12-28": ["오트밀 달걀", "닭가슴살 비빔밥", "고등어구이 정식"],
+    "2026-12-29": ["삶은 달걀 + 방울토마토", "콩나물국밥", "두부 김치찜"],
+    "2026-12-30": ["플레인 요거트 + 바나나", "순두부찌개 백반", "샤브샤브·월남쌈"],
+    "2026-12-31": ["오트밀 달걀", "닭가슴살 샐러드 + 고구마", "모임이면 외식 요령 참고"],
+    "2027-01-01": ["떡국이면 떡 조금 + 달걀·파 많이", "소고기 미역국 + 잡곡밥", "닭가슴살 비빔밥"],
+    "2027-01-02": ["삶은 달걀 + 통밀빵", "두부 유부초밥 + 샐러드", "콩나물국밥"],
+    "2027-01-03": ["고구마 + 요거트", "순두부찌개 백반", "닭가슴살 샐러드 + 두부"],
+    "2027-01-04": ["오트밀 달걀", "닭가슴살 비빔밥", "고등어구이 정식"],
+    "2027-01-05": ["삶은 달걀 + 방울토마토", "콩나물국밥", "두부 김치찜"],
+    "2027-01-06": ["플레인 요거트 + 바나나", "순두부찌개 백반", "샤브샤브·월남쌈, 3주 돌아보기"]
+  };
+  function mealPlanHtml(dateStr) {
+    var m = MEAL_PLAN[dateStr];
+    if (!m) return "";
+    var names = ["아침", "점심", "저녁"];
+    return '<details class="routine" id="mealPlanBox" open style="margin-top:8px"><summary class="muted">오늘의 식단 예시 (3주 식단 가이드)</summary><div id="mealPlanList" style="margin-top:4px">' +
+      m.map(function (x, i) { return '<div style="margin-top:3px"><span class="tag">' + names[i] + "</span>" + esc(x) + "</div>"; }).join("") +
+      '</div><div class="muted" style="margin-top:4px">예시는 바꿔 먹어도 돼. 먹은 건 아래 「식사 빠른 기록」에 남길 수 있어.</div></details>';
+  }
+  // ---------- 2단계 루틴 (selfcare_phase2_routine_draft.md · daily_checkin.py --phase 2) ----------
+  var P2_START = "2027-01-07", P2_END = "2027-01-27";
+  var PLAN2 = {"1": {"morning": "A+", "evening": "빠르게 걷기 20분", "easy": "걷기 15분", "note": "한 주 시작"}, "2": {"morning": "A+", "evening": "근력 루틴+", "easy": "근력 루틴(1단계, 2세트)", "note": ""}, "3": {"morning": "A+", "evening": "빠르게 걷기 20분 + 계단 5분", "easy": "걷기 15분", "note": ""}, "4": {"morning": "A+", "evening": "근력 루틴+", "easy": "계단 + 걷기 15분", "note": ""}, "5": {"morning": "A+", "evening": "계단 10분 + 걷기 10분", "easy": "걷기 15분", "note": "한 주 기록 돌아보기"}, "6": {"morning": "가벼운 스트레칭 10분", "evening": "산책 40분 (또는 근력 루틴+ 한 번)", "easy": "산책 30분", "note": "약속 있으면 걷기만"}, "0": {"morning": "휴식", "evening": "다음 주 계획 5분", "easy": "다음 주 계획 5분", "note": "완전 휴식 OK"}};
+  var MENU_A2 = ["제자리 걷기 또는 가볍게 뛰기 1분", "스쿼트 12회 × 3세트", "벽 푸시업 12회 × 3세트 (되면 무릎 푸시업)", "플랭크 30~40초 × 2세트", "마무리 숨 고르기 30초"];
+  var MENU_A2_EASY = "쉬운 버전: 1단계 A (5분, 시간 없으면 3분)";
+  var MENU_STRENGTH2 = ["런지 10회씩 × 3세트", "힙 브리지 15회 × 3세트", "사이드 플랭크 좌우 25초 × 2세트", "버드독 좌우 8회 × 2세트"];
+  var PHONE2 = { 1: "24:00", 2: "23:45", 3: "23:30" };
+  var MEAL_PLAN2 = {
+    "2027-01-07": ["오트밀 달걀", "순두부찌개 백반", "닭가슴살 샐러드 + 고구마"],
+    "2027-01-08": ["플레인 요거트 + 바나나", "두부 유부초밥 + 샐러드", "샤브샤브·월남쌈"],
+    "2027-01-09": ["삶은 달걀 + 통밀빵", "닭가슴살 비빔밥", "소고기 미역국 + 잡곡밥"],
+    "2027-01-10": ["고구마 + 달걀", "고등어구이 정식", "닭가슴살 샐러드 + 두부"],
+    "2027-01-11": ["삶은 달걀 + 방울토마토", "두부 김치찜", "샤브샤브·월남쌈"],
+    "2027-01-12": ["플레인 요거트 + 견과 조금", "콩나물국밥", "고등어구이 정식"],
+    "2027-01-13": ["오트밀 + 바나나", "소고기 미역국 + 잡곡밥", "콩나물국밥"],
+    "2027-01-14": ["오트밀 달걀", "순두부찌개 백반", "두부 김치찜"],
+    "2027-01-15": ["플레인 요거트 + 바나나", "두부 유부초밥 + 샐러드", "고등어구이 정식"],
+    "2027-01-16": ["삶은 달걀 + 통밀빵", "닭가슴살 비빔밥", "콩나물국밥"],
+    "2027-01-17": ["고구마 + 달걀", "고등어구이 정식", "닭가슴살 샐러드 + 고구마"],
+    "2027-01-18": ["삶은 달걀 + 방울토마토", "두부 김치찜", "샤브샤브·월남쌈"],
+    "2027-01-19": ["플레인 요거트 + 견과 조금", "콩나물국밥", "소고기 미역국 + 잡곡밥"],
+    "2027-01-20": ["오트밀 + 바나나", "소고기 미역국 + 잡곡밥", "닭가슴살 샐러드 + 두부"],
+    "2027-01-21": ["오트밀 달걀", "순두부찌개 백반", "샤브샤브·월남쌈"],
+    "2027-01-22": ["플레인 요거트 + 바나나", "두부 유부초밥 + 샐러드", "소고기 미역국 + 잡곡밥"],
+    "2027-01-23": ["삶은 달걀 + 통밀빵", "닭가슴살 비빔밥", "닭가슴살 샐러드 + 두부"],
+    "2027-01-24": ["고구마 + 달걀", "고등어구이 정식", "두부 김치찜"],
+    "2027-01-25": ["삶은 달걀 + 방울토마토", "두부 김치찜", "고등어구이 정식"],
+    "2027-01-26": ["플레인 요거트 + 견과 조금", "콩나물국밥", "닭가슴살 샐러드 + 두부"],
+    "2027-01-27": ["오트밀 + 바나나", "소고기 미역국 + 잡곡밥", "닭가슴살 샐러드 + 고구마, 2단계 돌아보기"]
+  };
+  // ---------- 집 운동 20분 카드 (home_workout_20min_cards.md · 요일 배치는 8번 절) ----------
+  var HW = {"routines": {"A": {"title": "루틴 A · 전신 (🔇)", "intro": ["본운동 1라운드 = 6동작. 순서대로:"], "moves": [{"name": "스쿼트", "extra": "🔇"}, {"name": "벽 푸시업", "extra": "(→ 무릎 푸시업) 🔇"}, {"name": "런지", "extra": "🔇 (좌우 번갈아)"}, {"name": "플랭크", "extra": "🔇"}, {"name": "힙 브리지", "extra": "🔇"}, {"name": "제자리 걷기", "extra": "(무릎 높이 들기) 🔇 — 1단계 A의 \"가볍게 뛰기\"는 🔈라서 집에선 걷기로"}], "notes": []}, "B": {"title": "루틴 B · 하체·코어 (🔇)", "intro": ["본운동 1라운드 = 6동작:"], "moves": [{"name": "스쿼트", "extra": "🔇"}, {"name": "런지", "extra": "🔇"}, {"name": "힙 브리지", "extra": "🔇"}, {"name": "사이드 플랭크", "extra": "🔇 (한 라운드에 왼쪽, 다음 라운드에 오른쪽 / 또는 운동 시간을 반씩)"}, {"name": "버드독", "extra": "🔇"}, {"name": "플랭크", "extra": "🔇"}], "notes": []}, "C": {"title": "루틴 C · 저충격 유산소 (기본 🔇)", "intro": ["본운동 1라운드 = 6동작. 쉬지 않고 이어가는 느낌으로, 쉬는 시간은 \"제자리 걷기 천천히\"로 채워도 돼."], "moves": [{"name": "제자리 걷기", "extra": "(무릎 높이 들기) 🔇"}, {"name": "스텝 터치", "extra": "(옆으로 한 발 갔다 오기, 팔 같이 흔들기) 🔇"}, {"name": "스쿼트", "extra": "(일어서며 두 팔 위로 뻗기) 🔇"}, {"name": "서서 무릎 올려 팔꿈치 닿기", "extra": "(좌우 번갈아) 🔇"}, {"name": "섀도 복싱", "extra": "(제자리에서 주먹 뻗기, 발은 바닥에) 🔇 / 발 스텝을 빠르게 섞으면 🔈"}, {"name": "뒤로 런지 + 무릎 올리기", "extra": "(뒤로 런지 후 일어서며 무릎 들기) 🔇"}], "notes": ["계단이 가능한 날이면 C 대신 기존 \"계단 오르내리기\"를 써도 돼. 계단은 내려올 때 무릎 부담이 크니 난간 잡고 천천히."]}}, "weeks": [{"w": 1, "dates": "12/17~12/23", "work": "30초", "rest": "30초", "rounds": "2", "total": "12분 (라운드 사이 1분 쉬기)", "perWeek": "2회", "memo": "쉬운 버전 위주로 자세 익히기"}, {"w": 2, "dates": "12/24~12/30", "work": "30초", "rest": "30초", "rounds": "2~3", "total": "12~18분", "perWeek": "2~3회", "memo": "연말 약속 많으면 10분 버전 OK"}, {"w": 3, "dates": "12/31~01/06", "work": "35초", "rest": "25초", "rounds": "2~3", "total": "12~18분", "perWeek": "3회", "memo": "기본 버전으로 넘어가기"}, {"w": 4, "dates": "01/07~01/13", "work": "40초", "rest": "20초", "rounds": "2~3", "total": "12~18분", "perWeek": "3회", "memo": "2단계 시작. 버드독 정확하게"}, {"w": 5, "dates": "01/14~01/20", "work": "40초", "rest": "20초", "rounds": "3", "total": "18분", "perWeek": "3~4회", "memo": "쉬우면 어려운 버전 1~2개만 섞기"}, {"w": 6, "dates": "01/21~01/27", "work": "45초", "rest": "15초", "rounds": "3", "total": "18분", "perWeek": "3~4회", "memo": "마지막 주. 돌아보기"}], "frame": [["준비", "1~3분", "제자리 걷기 1분 → 팔 돌리기·어깨 돌리기 1분 → 맨몸 스쿼트 천천히 10회"], ["본운동", "12~18분", "동작 5~6개를 1라운드로, 운동 시간 / 쉬는 시간을 주차표(5번)대로 반복"], ["마무리", "1~3분", "숨 고르기 30초 + 1단계 C 스트레칭 중 2개(앉아서 햄스트링 늘리기, 누워서 무릎 끌어안기)"]], "cards": {"제자리 걷기": {"posture": ["허리 세우고 시선 정면", "팔은 걷는 박자대로 앞뒤로", "발 앞쪽으로 살살 디디기"], "mistake": "쿵쿵 발뒤꿈치로 찍기(소음·무릎 부담), 구부정하게 폰 보며 하기", "easyHard": "쉬운: 무릎을 낮게, 천천히 / 어려운: 무릎을 골반 높이까지, 박자 빠르게 (뛰기로 바꾸면 🔈)", "noise": ""}, "스쿼트": {"posture": ["발은 어깨너비, 발끝 살짝 바깥", "무릎이 발끝 방향을 따라가게(안으로 모이지 않게)", "엉덩이를 뒤로 빼며 의자에 앉듯, 가슴은 들고"], "mistake": "무릎이 안쪽으로 모임, 뒤꿈치가 들림, 허리가 둥글게 말림", "easyHard": "쉬운: 의자 앞에서 의자에 살짝 닿았다 일어나기(박스 스쿼트), 깊이 얕게 / 어려운: 내려갈 때 3초 천천히, 아래에서 1초 멈추기", "noise": ""}, "벽 푸시업 → 무릎 푸시업": {"posture": ["손은 어깨너비보다 약간 넓게, 가슴 높이", "머리~발뒤꿈치(무릎 푸시업은 머리~무릎) 일직선", "팔꿈치는 몸에서 45도쯤, 옆으로 쫙 벌리지 않기"], "mistake": "엉덩이가 처지거나 들림, 고개만 앞으로 내밀기, 반만 내려가기", "easyHard": "쉬운: 벽에 더 가까이 서기 / 어려운: 벽 → 식탁·소파 팔걸이(안정된 것만) → 무릎 푸시업 → 바닥 푸시업", "noise": ""}, "런지": {"posture": ["상체 곧게, 골반 정면", "앞 무릎은 발목 위쪽, 발끝 방향으로", "뒷무릎을 바닥 쪽으로 곧게 내리기"], "mistake": "앞 무릎이 안으로 꺾임, 상체가 앞으로 쏟아짐, 보폭이 너무 좁음", "easyHard": "쉬운: 벽·의자 잡고, 깊이 얕게 / 뒤로 런지(앞으로 내딛는 것보다 무릎 부담이 적음) / 어려운: 내려갈 때 3초, 제자리 연속(분할 스쿼트)", "noise": "발을 쿵 내딛지 말고 살짝 놓기"}, "플랭크": {"posture": ["팔꿈치는 어깨 바로 아래", "머리~발뒤꿈치 일직선, 배꼽을 살짝 당기기", "숨 참지 말고 천천히 쉬기"], "mistake": "허리가 처짐(허리 부담), 엉덩이를 너무 높이 듦, 숨 참기", "easyHard": "쉬운: 무릎 대고 플랭크, 또는 벽·책상에 팔 대고 선 플랭크 / 어려운: 시간 늘리기, 한쪽 다리 살짝 들기(번갈아)", "noise": ""}, "힙 브리지": {"posture": ["누워서 무릎 세우고 발은 골반너비, 엉덩이 가까이", "엉덩이에 힘주며 어깨~무릎 일직선까지 올리기", "위에서 1초 멈추고 천천히 내리기"], "mistake": "허리를 젖혀 올림(허리로 버팀), 무릎이 벌어지거나 모임, 발끝으로 밀기", "easyHard": "쉬운: 높이 덜 올리기 / 어려운: 위에서 3초 버티기, 한 다리 힙 브리지", "noise": ""}, "사이드 플랭크": {"posture": ["팔꿈치는 어깨 바로 아래", "머리~발 일직선, 골반이 앞뒤로 돌지 않게", "아래쪽 옆구리를 들어 올리는 느낌"], "mistake": "골반이 바닥으로 처짐, 어깨가 귀 쪽으로 으쓱", "easyHard": "쉬운: 아래쪽 무릎 구부려 대고 하기 / 어려운: 시간 늘리기, 위쪽 다리 살짝 들기", "noise": ""}, "버드독": {"posture": ["네발 자세, 손은 어깨 아래·무릎은 골반 아래", "반대 팔·다리를 바닥과 나란히 뻗기", "허리가 흔들리지 않게 천천히(등에 컵 올렸다고 생각)"], "mistake": "다리를 너무 높이 들어 허리가 꺾임, 빠르게 휘두르기, 골반이 옆으로 돌아감", "easyHard": "쉬운: 팔만 / 다리만 따로 뻗기 / 어려운: 뻗은 상태로 2~3초 멈추기", "noise": ""}, "스텝 터치": {"posture": ["무릎 살짝 굽힌 상태 유지", "옆으로 한 발 → 다른 발 모으기, 리듬 있게", "팔은 좌우로 크게 흔들기"], "mistake": "무릎을 쭉 편 채로 통통 튀기(소음·무릎), 팔을 안 써서 운동량이 너무 적음", "easyHard": "쉬운: 좁게, 팔 작게 / 어려운: 두 걸음씩 옆으로, 자세를 더 낮게", "noise": ""}, "서서 무릎 올려 팔꿈치 닿기": {"posture": ["두 손은 머리 옆 가볍게", "무릎을 올리며 반대쪽 팔꿈치 쪽으로 상체 살짝 비틀기", "서 있는 다리 무릎은 살짝 굽혀 균형"], "mistake": "목을 손으로 당김, 상체를 너무 숙여 무릎에 맞추기", "easyHard": "쉬운: 벽 짚고 한쪽씩, 무릎 낮게 / 어려운: 박자 빠르게, 무릎 높게", "noise": ""}, "섀도 복싱": {"posture": ["발은 어깨너비 앞뒤로, 무릎 살짝 굽히기", "주먹 뻗을 때 팔꿈치 끝까지 '딱' 펴지 않기", "뻗는 쪽 골반·어깨를 같이 돌리기"], "mistake": "팔꿈치를 끝까지 튕기듯 펴기(관절 부담), 숨 참기", "easyHard": "쉬운: 천천히 원투만 / 어려운: 속도 올리기, 상체 숙여 피하기 섞기 (발로 통통 뛰면 🔈)", "noise": ""}, "뒤로 런지 + 무릎 올리기": {"posture": ["한 발 뒤로 런지", "일어서며 그 다리 무릎을 앞으로 들어 올리기", "들어 올린 다리를 쿵 내리지 말고 바로 뒤로 보내기"], "mistake": "균형 잃고 상체 흔들림, 발 착지 소리", "easyHard": "쉬운: 벽 잡고, 무릎 올리기 생략 / 어려운: 무릎 올린 상태로 1초 멈추기", "noise": ""}}, "days": {"월": {"p1": "걷기 15분", "p2": "빠르게 걷기 20분", "raw": "못 나가면 C"}, "화": {"p1": "근력 루틴", "p2": "근력 루틴+", "raw": "A"}, "수": {"p1": "걷기 15분", "p2": "걷기 20분 + 계단 5분", "raw": "못 나가면 C"}, "목": {"p1": "계단 + 걷기", "p2": "근력 루틴+", "raw": "1단계: 못 나가면 C / 2단계: B"}, "금": {"p1": "근력 루틴", "p2": "계단 10분 + 걷기 10분", "raw": "1단계: B / 2단계: 못 나가면 C"}, "토": {"p1": "산책 30분", "p2": "산책 40분 (또는 근력 루틴+ 한 번)", "raw": "산책 못 하면 C, 근력이면 A 또는 B"}, "일": {"p1": "휴식", "p2": "휴식", "raw": "쉬기"}}};
+  var HW_START = "2026-12-17";
+  function hwPlan(dateStr) {
+    var d = parseIso(dateStr), wd = d.getDay(), day = HW.days[DOW[wd]], phase = inPhase2(dateStr) ? 2 : 1;
+    var txt = day.raw;
+    if (txt.indexOf("1단계:") >= 0) {
+      txt = txt.split("/").map(function (s) { return s.trim(); }).filter(function (s) { return s.indexOf(phase + "단계:") === 0; })[0] || "";
+      txt = txt.replace(/^\d단계:\s*/, "");
+    }
+    var letters = [];
+    (txt.match(/(^|[^A-Za-z])([ABC])(?![A-Za-z])/g) || []).forEach(function (m) { var c = m.slice(-1); if (letters.indexOf(c) < 0) letters.push(c); });
+    var n = Math.floor((parseIso(dateStr) - parseIso(HW_START)) / 86400000 / 7) + 1, note = "";
+    if (n < 1) { n = 1; note = "주차표 기간 전이라 1주차 기준"; }
+    else if (n > HW.weeks.length) { n = HW.weeks.length; note = "주차표 기간(12/17~01/27) 뒤라 " + n + "주차 기준"; }
+    return { text: txt, letters: letters, week: HW.weeks[n - 1], weekNote: note };
+  }
+  function hwCard(name) {
+    if (HW.cards[name]) return HW.cards[name];
+    for (var k in HW.cards) if (k.indexOf(name) === 0) return HW.cards[k];
+    return null;
+  }
+  function homeWorkoutHtml(dateStr) {
+    var p = hwPlan(dateStr), w = p.week;
+    var h = '<div id="homeWorkoutBox" style="margin-top:8px"><div><span class="tag">집 운동</span><span id="hwToday">' + esc(p.text) + "</span></div>";
+    if (!p.letters.length) return h + '<div class="muted" style="margin-top:4px">오늘은 집 운동 카드 없이 쉬는 날이야.</div></div>';
+    var wk = w.w + "주차 (" + w.dates + ") · 운동 " + w.work + " / 쉬기 " + w.rest + " · " + w.rounds + "라운드 · 본운동 " + w.total;
+    p.letters.forEach(function (L) {
+      var r = HW.routines[L];
+      h += '<details class="routine hw-routine" data-routine="' + L + '"><summary class="muted">20분 카드 · ' + esc(r.title) + " 펼쳐 보기</summary>";
+      h += '<div class="hw-week" style="margin-top:4px"><b>' + esc(wk) + "</b></div>";
+      h += '<div class="muted">' + esc(w.memo) + (p.weekNote ? " · " + esc(p.weekNote) : "") + "</div>";
+      h += "<ul>" + HW.frame.map(function (f) { return "<li><b>" + esc(f[0]) + "</b> " + esc(f[1]) + " · " + esc(f[2]) + "</li>"; }).join("") + "</ul>";
+      h += r.intro.map(function (x) { return '<div class="muted">' + esc(x) + "</div>"; }).join("");
+      h += '<ol style="padding-left:20px;margin:6px 0">' + r.moves.map(function (m) {
+        var c = hwCard(m.name), s = "<li class=\"hw-move\"><b>" + esc(m.name) + "</b> " + esc(m.extra);
+        if (c) {
+          s += '<details class="hw-tips"><summary class="muted">자세 포인트</summary><ul>' + c.posture.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") +
+            "<li>흔한 실수: " + esc(c.mistake) + "</li><li>" + esc(c.easyHard) + "</li>" + (c.noise ? "<li>소음: " + esc(c.noise) + "</li>" : "") + "</ul></details>";
+        }
+        return s + "</li>";
+      }).join("") + "</ol>";
+      h += r.notes.map(function (x) { return '<div class="muted">' + esc(x) + "</div>"; }).join("");
+      h += '<div class="muted" style="margin-top:4px">일반 참고용이야. 통증·어지럼·가슴 답답함이 있으면 바로 멈춰.</div></details>';
+    });
+    return h + "</div>";
+  }
+  function inPhase2(dateStr) { return dateStr >= P2_START && dateStr <= P2_END; }
+  function renderRoutine2(dateStr) {
+    var d = parseIso(dateStr), wd = d.getDay(), p = PLAN2[wd];
+    var day = Math.round((parseIso(dateStr) - parseIso(P2_START)) / 86400000);
+    var wk = Math.floor(day / 7) + 1, phone = PHONE2[wk] || "24:00";
+    $("routineWeek").textContent = "2단계 " + wk + "주차 · " + (day + 1) + "일째 · " + (d.getMonth() + 1) + "/" + d.getDate() + " (" + DOW[wd] + ")";
+    var h = '<div id="phase2Box">';
+    h += '<div><span class="tag">아침</span>' + esc(p.morning === "A+" ? "A+ 아침 7분 맨몸" : p.morning) + "</div>";
+    if (wd >= 1 && wd <= 5) h += '<div style="margin-top:4px"><span class="tag">점심 후</span>걷기 5~10분</div>';
+    h += '<div style="margin-top:4px"><span class="tag">퇴근 후</span>' + esc(p.evening) + "</div>";
+    h += '<div style="margin-top:4px"><span class="tag">수면</span>' + esc(phone) + " 전에 폰 내려놓기 · 23:30 전후 스트레칭 5분</div>";
+    if (p.note) h += '<div class="muted" style="margin-top:4px">' + esc(p.note) + "</div>";
+    var easy = (p.morning === "A+" ? "아침 A 5분(바쁘면 3분) · " : "") + (wd >= 1 && wd <= 5 ? "점심 후 건물 안 한 바퀴 · " : "") + "퇴근 후 " + p.easy + " · 밤 12시 전 폰 내려놓기";
+    h += '<div class="muted" id="phase2Easy" style="margin-top:4px">쉬운 버전: ' + esc(easy) + "</div>";
+    if (p.morning === "A+") h += '<details class="routine"><summary class="muted">아침 A+ 메뉴 보기</summary><ul>' + MENU_A2.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "<li>" + esc(MENU_A2_EASY) + "</li></ul></details>";
+    if (p.evening.indexOf("근력 루틴+") >= 0) h += '<details class="routine"><summary class="muted">근력 루틴+ 보기</summary><ul>' + MENU_STRENGTH2.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul></details>";
+    h += homeWorkoutHtml(dateStr);
+    var m = MEAL_PLAN2[dateStr], names = ["아침", "점심", "저녁"];
+    if (m) h += '<details class="routine" id="phase2MealBox" open style="margin-top:8px"><summary class="muted">오늘의 식단 예시 (2단계)</summary><div id="phase2MealList" style="margin-top:4px">' +
+      m.map(function (x, i) { return '<div style="margin-top:3px"><span class="tag">' + names[i] + "</span>" + esc(x) + "</div>"; }).join("") +
+      '</div><div class="muted" style="margin-top:4px">끼니마다 단백질 한 가지(달걀·두부·생선·살코기). 예시는 바꿔 먹어도 돼.</div></details>';
+    h += '<div class="muted" style="margin-top:4px">운동 횟수·시간은 일반 참고값이야. 통증·어지럼이 있으면 멈춰.</div>';
+    h += "</div>";
+    $("routine").innerHTML = h;
+    return PLAN[wd];
+  }
+  function renderRoutine(dateStr) {
+    if (inPhase2(dateStr)) return renderRoutine2(dateStr);
+    var d = parseIso(dateStr), wd = d.getDay(), p = PLAN[wd];
+    var start = "2026-12-17", end = "2027-01-06";
+    var wk = "";
+    if (dateStr >= start && dateStr <= end) wk = Math.floor((parseIso(dateStr) - parseIso(start)) / 86400000 / 7) + 1 + "주차 · " + (d.getMonth() + 1) + "/" + d.getDate() + " (" + DOW[wd] + ")";
+    else wk = (d.getMonth() + 1) + "/" + d.getDate() + " (" + DOW[wd] + ") · 3주 루틴 기간 밖, 요일 계획 반복";
+    $("routineWeek").textContent = wk;
+    var h = '<div><span class="tag">아침</span>' + esc(p.morning) + '</div><div style="margin-top:4px"><span class="tag">퇴근 후</span>' + esc(p.evening) + "</div>";
+    if (p.note) h += '<div class="muted" style="margin-top:4px">' + esc(p.note) + "</div>";
+    if (wd >= 1 && wd <= 5) h += '<details class="routine"><summary class="muted">아침 A 메뉴 보기</summary><ul>' + MENU_A.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul></details>";
+    if (p.evening === "근력 루틴") h += '<details class="routine"><summary class="muted">근력 루틴 보기</summary><ul>' + MENU_STRENGTH.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul></details>";
+    h += '<div class="muted" style="margin-top:6px">밤 23:30~24:00 스트레칭 5분 · 폰 내려놓기</div>';
+    h += homeWorkoutHtml(dateStr);
+    h += mealPlanHtml(dateStr);
+    $("routine").innerHTML = h;
+    return p;
+  }
+
+  // ---------- 입력 폼 ----------
+  function buildDietChecks() {
+    $("dietChecks").innerHTML = DIET.map(function (t, i) { return '<label><input type="checkbox" data-diet="' + i + '"> ' + esc(t) + "</label>"; }).join("");
+    $("dietChecks").addEventListener("change", updateDietCount);
+  }
+  function dietBoxes() { return Array.prototype.slice.call($("dietChecks").querySelectorAll("input")); }
+  function updateDietCount() { $("dietCount").textContent = dietBoxes().filter(function (b) { return b.checked; }).length; }
+
+  function fillForm(dateStr) {
+    var r = state.days[dateStr] || {};
+    $("date").value = dateStr;
+    $("weight").value = r.weight != null ? r.weight : "";
+    $("waist").value = r.waist != null ? r.waist : "";
+    $("minutes").value = r.minutes != null ? r.minutes : "";
+    $("morning").value = r.morning || "";
+    $("evening").value = r.evening || "";
+    var items = r.dietItems;
+    dietBoxes().forEach(function (b, i) { b.checked = Array.isArray(items) ? !!items[i] : false; });
+    updateDietCount();
+    var sn = String(r.snack || "");
+    $("snack").value = hadSnack(r) ? "O" : "";
+    $("snackNote").value = hadSnack(r) && sn !== "O" ? sn : "";
+    $("slept").value = r.slept || "";
+    $("woke").value = r.woke || "";
+    $("sleepHours").value = r.sleepHours != null ? r.sleepHours : "";
+    $("memo").value = r.memo || "";
+    sleepHint();
+    renderRoutine(dateStr);
+    renderAll();
+  }
+
+  function sleepHint() {
+    var c = sleepHoursCalc($("slept").value, $("woke").value);
+    $("sleepHint").textContent = c != null ? "잠든 시각~일어난 시각으로 계산하면 " + c + "시간" + ($("sleepHours").value === "" ? " (저장할 때 자동으로 채워져)" : "") : "";
+  }
+
+  function readForm() {
+    var items = dietBoxes().map(function (b) { return b.checked; });
+    var snack = $("snack").value === "O" ? ($("snackNote").value.trim() || "O") : "";
+    var sh = num($("sleepHours").value);
+    if (sh == null) sh = sleepHoursCalc($("slept").value, $("woke").value);
+    return {
+      weight: num($("weight").value),
+      waist: num($("waist").value),
+      minutes: num($("minutes").value),
+      morning: $("morning").value.trim(),
+      evening: $("evening").value.trim(),
+      dietItems: items,
+      diet: items.filter(Boolean).length,
+      snack: snack,
+      slept: $("slept").value || "",
+      woke: $("woke").value || "",
+      sleepHours: sh,
+      memo: $("memo").value.trim()
+    };
+  }
+  function isEmptyRec(r) {
+    return r.weight == null && r.waist == null && r.minutes == null && !r.morning && !r.evening && !r.diet && !r.snack && !r.slept && !r.woke && r.sleepHours == null && !r.memo;
+  }
+
+  function saveDay() {
+    var d = $("date").value;
+    if (!d) return toast("날짜를 골라 줘");
+    var r = readForm();
+    if (r.weight != null && (r.weight < 20 || r.weight > 300)) return toast("체중은 20~300kg 사이로 넣어 줘");
+    if (r.minutes != null && r.minutes < 0) return toast("운동 시간은 0 이상이어야 해");
+    if (r.waist != null && (r.waist < 30 || r.waist > 250)) return toast("허리둘레는 30~250cm 사이로 넣어 줘");
+    var prevSets = state.days[d] && state.days[d].sets;
+    if (prevSets && prevSets.length) r.sets = prevSets;
+    var prevMeals = state.days[d] && state.days[d].meals;
+    if (prevMeals && prevMeals.length) r.meals = prevMeals;
+    if (isEmptyRec(r) && !(r.sets && r.sets.length) && !(r.meals && r.meals.length)) { delete state.days[d]; } else { state.days[d] = r; }
+    save(); fillForm(d); toast(d + " 기록 저장했어");
+  }
+
+
+  // ---------- 어두운 화면 ----------
+  function systemDark() { try { return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches; } catch (e) { return false; } }
+  function currentTheme() { var t = state.settings.theme; return t === "dark" || t === "light" ? t : (systemDark() ? "dark" : "light"); }
+  function applyTheme() {
+    var t = currentTheme();
+    document.documentElement.setAttribute("data-theme", t);
+    $("themeBtn").textContent = t === "dark" ? "☀️ 밝게" : "🌙 어둡게";
+    var m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute("content", t === "dark" ? "#0f172a" : "#5b8def");
+  }
+
+  // ---------- 목표 ----------
+  function latestWeight() {
+    var ks = Object.keys(state.days).filter(function (k) { return num(state.days[k].weight) != null; }).sort();
+    return ks.length ? { date: ks[ks.length - 1], w: Number(state.days[ks[ks.length - 1]].weight) } : null;
+  }
+  function firstWeight() {
+    var ks = Object.keys(state.days).filter(function (k) { return num(state.days[k].weight) != null; }).sort();
+    return ks.length ? Number(state.days[ks[0]].weight) : null;
+  }
+  function renderGoal() {
+    $("startWeight").value = state.settings.startWeight != null ? state.settings.startWeight : "";
+    $("goalWeight").value = state.settings.goalWeight != null ? state.settings.goalWeight : "";
+    var goal = num(state.settings.goalWeight), cur = latestWeight();
+    var start = num(state.settings.startWeight); if (start == null) start = firstWeight();
+    var el = $("goalInfo"), fill = $("goalFill");
+    if (goal == null) { el.innerHTML = '<span class="muted">목표 체중을 넣으면 남은 양을 보여 줄게.</span>'; fill.style.width = "0"; return; }
+    if (!cur) { el.innerHTML = '목표 <b>' + goal + 'kg</b> · <span class="muted">아직 체중 기록이 없어.</span>'; fill.style.width = "0"; return; }
+    var left = Math.round((cur.w - goal) * 10) / 10;
+    var txt = '최근 체중 <b>' + cur.w + 'kg</b> (' + cur.date + ') · 목표 <b>' + goal + 'kg</b><br>';
+    txt += left > 0 ? '목표까지 <b>' + left + 'kg</b> 남았어.' : (left === 0 ? '목표 달성! 🎉' : '목표보다 <b>' + Math.abs(left) + 'kg</b> 아래야.');
+    var pct = 0;
+    if (start != null && start !== goal) pct = Math.max(0, Math.min(100, (start - cur.w) / (start - goal) * 100));
+    if (start != null) txt += ' <span class="muted">시작 ' + start + 'kg 기준 ' + Math.round(pct) + '%</span>';
+    el.innerHTML = txt; fill.style.width = pct + "%";
+  }
+
+  // ---------- 그래프 (인라인 SVG) ----------
+  function renderChart() {
+    var endD = $("date").value || todayIso();
+    var startD = addDays(endD, -(range - 1));
+    var pts = [];
+    for (var i = 0; i < range; i++) {
+      var k = addDays(startD, i), r = state.days[k];
+      if (r && num(r.weight) != null) pts.push({ date: k, i: i, w: Number(r.weight) });
+    }
+    $("range7").className = "sm " + (range === 7 ? "on" : "ghost");
+    $("range30").className = "sm " + (range === 30 ? "on" : "ghost");
+    var W = 440, H = 210, L = 38, R = 12, T = 14, B = 28;
+    if (!pts.length) { $("chart").innerHTML = '<p class="muted">최근 ' + range + '일 동안 체중 기록이 없어.</p>'; $("chartInfo").textContent = startD + " ~ " + endD; return; }
+    var goal = num(state.settings.goalWeight);
+    var vals = pts.map(function (p) { return p.w; }); if (goal != null) vals.push(goal);
+    var mn = Math.min.apply(null, vals), mx = Math.max.apply(null, vals);
+    if (mx - mn < 1) { mn -= 0.5; mx += 0.5; } else { var padY = (mx - mn) * 0.15; mn -= padY; mx += padY; }
+    var x = function (i) { return L + (range === 1 ? 0 : i * (W - L - R) / (range - 1)); };
+    var y = function (w) { return T + (mx - w) * (H - T - B) / (mx - mn); };
+    var s = '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="체중 그래프">';
+    for (var g = 0; g <= 3; g++) {
+      var v = mn + (mx - mn) * g / 3, yy = y(v);
+      s += '<line x1="' + L + '" y1="' + yy + '" x2="' + (W - R) + '" y2="' + yy + '" stroke="#e5e7eb"/>';
+      s += '<text x="' + (L - 4) + '" y="' + (yy + 4) + '" font-size="10" text-anchor="end" fill="#6b7280">' + v.toFixed(1) + "</text>";
+    }
+    var step = range === 7 ? 1 : 5;
+    for (var j = 0; j < range; j += step) {
+      var dd = parseIso(addDays(startD, j));
+      s += '<text x="' + x(j) + '" y="' + (H - 8) + '" font-size="10" text-anchor="middle" fill="#6b7280">' + (dd.getMonth() + 1) + "/" + dd.getDate() + "</text>";
+    }
+    if (goal != null) {
+      s += '<line x1="' + L + '" y1="' + y(goal) + '" x2="' + (W - R) + '" y2="' + y(goal) + '" stroke="#10b981" stroke-dasharray="5 4"/>';
+      s += '<text x="' + (W - R) + '" y="' + (y(goal) - 4) + '" font-size="10" text-anchor="end" fill="#10b981">목표 ' + goal + "</text>";
+    }
+    s += '<polyline fill="none" stroke="#5b8def" stroke-width="2.5" stroke-linejoin="round" points="' + pts.map(function (p) { return x(p.i).toFixed(1) + "," + y(p.w).toFixed(1); }).join(" ") + '"/>';
+    pts.forEach(function (p) {
+      s += '<circle cx="' + x(p.i).toFixed(1) + '" cy="' + y(p.w).toFixed(1) + '" r="' + (range === 7 ? 4 : 3) + '" fill="#5b8def"><title>' + p.date + " " + p.w + "kg</title></circle>";
+      if (range === 7) s += '<text x="' + x(p.i).toFixed(1) + '" y="' + (y(p.w) - 8).toFixed(1) + '" font-size="10" text-anchor="middle" fill="#1f2937">' + p.w + "</text>";
+    });
+    s += "</svg>";
+    $("chart").innerHTML = s;
+    var diff = Math.round((pts[pts.length - 1].w - pts[0].w) * 10) / 10;
+    $("chartInfo").textContent = startD + " ~ " + endD + " · 기록 " + pts.length + "일 · 처음 대비 " + (diff > 0 ? "+" : "") + diff + "kg";
+  }
+
+  // ---------- 주간 합계 (선택 날짜가 속한 월~일) ----------
+  function renderWeek() {
+    var d = $("date").value || todayIso();
+    var wd = parseIso(d).getDay();
+    var mon = addDays(d, -((wd + 6) % 7)), sun = addDays(mon, 6);
+    $("weekLabel").textContent = mon.slice(5).replace("-", "/") + " ~ " + sun.slice(5).replace("-", "/");
+    var ex = 0, mins = 0, diet = [], snack = 0, sleep = [], weights = [], logged = 0;
+    for (var i = 0; i < 7; i++) {
+      var r = state.days[addDays(mon, i)]; if (!r) continue; logged++;
+      if (didEx(r)) ex++;
+      mins += num(r.minutes) || 0;
+      if (r.diet != null && r.diet !== "") diet.push(Number(r.diet));
+      if (hadSnack(r)) snack++;
+      if (num(r.sleepHours) != null) sleep.push(Number(r.sleepHours));
+      if (num(r.weight) != null) weights.push(Number(r.weight));
+    }
+    var avg = function (a) { return a.length ? (a.reduce(function (s, v) { return s + v; }, 0) / a.length) : null; };
+    var wavg = avg(weights), wchg = weights.length >= 2 ? Math.round((weights[weights.length - 1] - weights[0]) * 10) / 10 : null;
+    var da = avg(diet), sa = avg(sleep);
+    var cells = [
+      ["기록한 날", logged + " / 7일"],
+      ["운동한 날", ex + "일 · " + mins + "분"],
+      ["식단 체크 평균", da == null ? "-" : da.toFixed(1) + " / 6"],
+      ["야식 먹은 날", snack + "일"],
+      ["평균 수면", sa == null ? "-" : sa.toFixed(1) + "시간"],
+      ["체중 평균 · 변화", wavg == null ? "-" : wavg.toFixed(1) + "kg · " + (wchg == null ? "-" : (wchg > 0 ? "+" : "") + wchg + "kg")]
+    ];
+    $("weekStats").innerHTML = cells.map(function (c) { return '<div class="stat"><span class="muted">' + c[0] + "</span><b>" + esc(c[1]) + "</b></div>"; }).join("");
+  }
+
+
+  // ---------- 연속 기록 ----------
+  function hasLog(k) { return !!state.days[k]; }
+  function didExOrSets(r) { return !!r && (didEx(r) || (Array.isArray(r.sets) && r.sets.length > 0)); }
+  function streakBack(start, pred) {
+    var n = 0, k = start;
+    while (n < 3660 && pred(k)) { n++; k = addDays(k, -1); }
+    return n;
+  }
+  function renderStreak() {
+    var d = $("date").value || todayIso();
+    var logStart = hasLog(d) ? d : addDays(d, -1);
+    var exStart = didExOrSets(state.days[d]) ? d : addDays(d, -1);
+    var logN = streakBack(logStart, hasLog);
+    var exN = streakBack(exStart, function (k) { return didExOrSets(state.days[k]); });
+    var best = 0, cur = 0, prev = null;
+    Object.keys(state.days).sort().forEach(function (k) {
+      cur = (prev && addDays(prev, 1) === k) ? cur + 1 : 1;
+      if (cur > best) best = cur;
+      prev = k;
+    });
+    var cells = [
+      ["연속 기록", logN + "일"],
+      ["연속 운동", exN + "일"],
+      ["최장 연속 기록", best + "일"]
+    ];
+    $("streakStats").innerHTML = cells.map(function (c) { return '<div class="stat"><span class="muted">' + c[0] + "</span><b>" + esc(c[1]) + "</b></div>"; }).join("");
+  }
+
+
+  // ---------- 식사 빠른 기록 ----------
+  var MEAL_MENU = [
+    ["순두부찌개 백반", 500, 650], ["닭가슴살 비빔밥", 450, 550], ["두부 김치찜 (두부 위주)", 400, 550],
+    ["고등어구이 정식", 550, 700], ["샤브샤브·월남쌈", 450, 600], ["콩나물국밥", 400, 550],
+    ["닭가슴살 샐러드 + 고구마", 350, 500], ["오트밀 달걀", 300, 400], ["두부 유부초밥 (두부 속)", 350, 500],
+    ["소고기 미역국 + 잡곡밥", 450, 600],
+    ["방울토마토 한 줌", 20, 40], ["삶은 달걀 1개", 70, 90], ["플레인 요거트 조금", 60, 120]
+  ];
+  function mealDay() { return $("date").value || todayIso(); }
+  function buildMealMenu() {
+    var h = MEAL_MENU.map(function (m, i) { return '<option value="' + i + '">' + esc(m[0]) + " (" + m[1] + "~" + m[2] + "kcal)</option>"; }).join("");
+    h += '<option value="__custom">직접 입력</option>';
+    $("mealMenu").innerHTML = h;
+    mealMenuChanged();
+  }
+  function mealMenuChanged() {
+    var v = $("mealMenu").value;
+    $("mealCustomWrap").hidden = v !== "__custom";
+    if (v === "__custom") { $("mealKcal").value = ""; return; }
+    var m = MEAL_MENU[+v];
+    $("mealKcal").value = m ? Math.round((m[1] + m[2]) / 2) : "";
+  }
+  function mealsOf(d) { var r = state.days[d]; return r && Array.isArray(r.meals) ? r.meals : []; }
+  function ensureDay(d) { if (!state.days[d]) state.days[d] = {}; return state.days[d]; }
+  function renderMeals() {
+    var d = mealDay();
+    $("mealDate").textContent = d.slice(5).replace("-", "/");
+    var list = mealsOf(d);
+    var total = list.reduce(function (a, x) { return a + (num(x.kcal) || 0); }, 0);
+    var unknown = list.filter(function (x) { return num(x.kcal) == null; }).length;
+    $("mealTotal").innerHTML = [["기록한 식사", list.length + "개"], ["대략 합계", total + " kcal" + (unknown ? " (+모름 " + unknown + "개)" : "")]]
+      .map(function (c) { return '<div class="stat"><span class="muted">' + c[0] + "</span><b>" + esc(c[1]) + "</b></div>"; }).join("");
+    $("mealList").innerHTML = list.length ? list.map(function (x, i) {
+      return "<li>" + esc(x.when) + " · " + esc(x.name) + (num(x.kcal) != null ? " · 약 " + x.kcal + "kcal" : "") + ' <button class="ghost" type="button" data-meal-del="' + i + '" style="padding:2px 8px;font-size:12px">지우기</button></li>';
+    }).join("") : '<li class="muted">아직 식사 기록이 없어</li>';
+  }
+  function addMeal() {
+    var d = mealDay();
+    var v = $("mealMenu").value;
+    var name = v === "__custom" ? $("mealCustom").value.trim() : (MEAL_MENU[+v] ? MEAL_MENU[+v][0] : "");
+    if (!name) return toast("메뉴 이름을 넣어 줘");
+    var k = num($("mealKcal").value);
+    if (k != null && (k < 0 || k > 5000)) return toast("칼로리는 0~5000 사이로 넣어 줘");
+    var r = ensureDay(d);
+    if (!Array.isArray(r.meals)) r.meals = [];
+    r.meals.push({ when: $("mealWhen").value, name: name, kcal: k });
+    save();
+    if (v === "__custom") $("mealCustom").value = "";
+    renderMeals(); renderRecent();
+    toast(d + " 식사 기록했어");
+  }
+  function mealsToStr(list) {
+    return Array.isArray(list) ? list.map(function (x) { return [x.when, x.name, x.kcal == null ? "" : x.kcal].map(function (v) { return String(v == null ? "" : v).replace(/[;|]/g, " "); }).join("|"); }).join(";") : "";
+  }
+  function mealsFromStr(t) {
+    return String(t).split(";").filter(Boolean).map(function (p) { var a = p.split("|"); return { when: (a[0] || "").trim(), name: (a[1] || "").trim(), kcal: num((a[2] || "").trim()) }; }).filter(function (x) { return x.name; });
+  }
+
+  // ---------- 허리둘레 ----------
+  function renderWaist() {
+    var endD = $("date").value || todayIso();
+    var ks = Object.keys(state.days).filter(function (k) { return k <= endD && num(state.days[k].waist) != null; }).sort();
+    var recent = ks.slice(-30);
+    if (!recent.length) {
+      $("waistChart").innerHTML = '<p class="muted">아직 허리둘레 기록이 없어.</p>';
+      $("waistStats").innerHTML = ""; $("waistInfo").textContent = ""; return;
+    }
+    var vals = recent.map(function (k) { return Number(state.days[k].waist); });
+    var mn = Math.min.apply(null, vals), mx = Math.max.apply(null, vals);
+    if (mx - mn < 1) { mn -= 0.5; mx += 0.5; } else { var pd = (mx - mn) * 0.15; mn -= pd; mx += pd; }
+    var W = 440, H = 170, L = 38, R = 12, T = 14, B = 26, n = recent.length;
+    var x = function (i) { return n === 1 ? (L + W - R) / 2 : L + i * (W - L - R) / (n - 1); };
+    var y = function (v) { return T + (mx - v) * (H - T - B) / (mx - mn); };
+    var g = '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="허리둘레 그래프">';
+    for (var i = 0; i <= 2; i++) { var v = mn + (mx - mn) * i / 2, yy = y(v);
+      g += '<line x1="' + L + '" y1="' + yy + '" x2="' + (W - R) + '" y2="' + yy + '" stroke="#e5e7eb"/>';
+      g += '<text x="' + (L - 4) + '" y="' + (yy + 4) + '" font-size="10" text-anchor="end" fill="#6b7280">' + v.toFixed(1) + "</text>"; }
+    g += '<polyline fill="none" stroke="#f59e0b" stroke-width="2.5" stroke-linejoin="round" points="' + recent.map(function (k, i) { return x(i).toFixed(1) + "," + y(vals[i]).toFixed(1); }).join(" ") + '"/>';
+    recent.forEach(function (k, i) {
+      g += '<circle cx="' + x(i).toFixed(1) + '" cy="' + y(vals[i]).toFixed(1) + '" r="3.5" fill="#f59e0b"><title>' + k + " " + vals[i] + "cm</title></circle>";
+      if (i === 0 || i === n - 1) { var dd = parseIso(k); g += '<text x="' + x(i).toFixed(1) + '" y="' + (H - 8) + '" font-size="10" text-anchor="middle" fill="#6b7280">' + (dd.getMonth() + 1) + "/" + dd.getDate() + "</text>"; }
+    });
+    g += "</svg>";
+    $("waistChart").innerHTML = g;
+    var first = Number(state.days[ks[0]].waist), last = vals[vals.length - 1];
+    var ch = Math.round((last - first) * 10) / 10;
+    var cells = [["최근 허리둘레", last.toFixed(1) + "cm"], ["첫 기록 대비", (ch > 0 ? "+" : "") + ch.toFixed(1) + "cm"], ["첫 기록", first.toFixed(1) + "cm (" + ks[0].slice(5).replace("-", "/") + ")"], ["기록한 날", ks.length + "일"]];
+    $("waistStats").innerHTML = cells.map(function (c) { return '<div class="stat"><span class="muted">' + c[0] + "</span><b>" + esc(c[1]) + "</b></div>"; }).join("");
+    $("waistInfo").textContent = "최근 " + n + "개";
+  }
+
+  // ---------- 주간 보고서 ----------
+  var reportOffset = 0;
+  function repWeekDays(mon) { var a = []; for (var i = 0; i < 7; i++) a.push(addDays(mon, i)); return a; }
+  function repHasLog(r) {
+    if (!r) return false;
+    var keys = ["morning", "evening", "minutes", "diet", "snack", "slept", "memo", "weight", "waist", "woke", "sleepHours"];
+    if (keys.some(function (k) { var v = r[k]; return v != null && String(v).trim() !== ""; })) return true;
+    return (Array.isArray(r.meals) && r.meals.length > 0) || (Array.isArray(r.sets) && r.sets.length > 0);
+  }
+  function repSleepMin(t) {
+    var m = String(t || "").match(/^(\d{1,2}):(\d{2})/); if (!m) return null;
+    var h = +m[1], v = h * 60 + (+m[2]); return h < 12 ? v + 1440 : v;
+  }
+  function repFmtSleep(v) { v = Math.round(v) % 1440; return pad(Math.floor(v / 60)) + ":" + pad(v % 60); }
+  function repStats(mon) {
+    var st = { recorded: 0, ex: 0, mins: 0, snack: 0, diet: [], sleep: [], before: 0, weights: [], meals: 0, kcal: 0, waists: [], rows: [] };
+    repWeekDays(mon).forEach(function (k) {
+      var r = state.days[k] || null;
+      st.rows.push([k, r]);
+      if (!r) return;
+      if (repHasLog(r)) st.recorded++;
+      if (didEx(r)) st.ex++;
+      st.mins += num(r.minutes) || 0;
+      if (hadSnack(r)) st.snack++;
+      if (r.diet != null && r.diet !== "") st.diet.push(Number(r.diet));
+      var sm = repSleepMin(r.slept); if (sm != null) { st.sleep.push(sm); if (sm < 1440) st.before++; }
+      if (num(r.weight) != null) st.weights.push(Number(r.weight));
+      if (num(r.waist) != null) st.waists.push(Number(r.waist));
+      if (Array.isArray(r.meals)) r.meals.forEach(function (x) { st.meals++; st.kcal += num(x.kcal) || 0; });
+    });
+    return st;
+  }
+  function repAvg(a) { return a.length ? a.reduce(function (s, v) { return s + v; }, 0) / a.length : null; }
+  function repDiff(cur, prev, unit, digits) {
+    if (cur == null || prev == null) return "";
+    var d = cur - prev, t = (d > 0 ? "+" : "") + d.toFixed(digits || 0) + (unit || "");
+    return " (지난주보다 " + t + ")";
+  }
+  function reportMonday() {
+    var d = $("date").value || todayIso();
+    var wd = parseIso(d).getDay();
+    return addDays(addDays(d, -((wd + 6) % 7)), reportOffset * 7);
+  }
+  function renderReport() {
+    var mon = reportMonday(), sun = addDays(mon, 6);
+    var s = repStats(mon), p = repStats(addDays(mon, -7));
+    var WD = ["일", "월", "화", "수", "목", "금", "토"];
+    $("reportLabel").textContent = mon.slice(5).replace("-", "/") + " ~ " + sun.slice(5).replace("-", "/");
+    var da = repAvg(s.diet), pda = repAvg(p.diet);
+    var cells = [
+      ["기록한 날", s.recorded + " / 7일" + repDiff(s.recorded, p.recorded, "일")],
+      ["운동한 날", s.ex + "일 · " + s.mins + "분" + repDiff(s.ex, p.ex, "일")],
+      ["식단 체크 평균", (da == null ? "기록 없음" : da.toFixed(1) + " / 6" + repDiff(da, pda, "", 1))],
+      ["야식 먹은 날", s.snack + "일" + repDiff(s.snack, p.snack, "일")]
+    ];
+    var sa = repAvg(s.sleep);
+    cells.push(["평균 잠든 시각", sa == null ? "기록 없음" : repFmtSleep(sa) + " · 12시 전 " + s.before + "/" + s.sleep.length + "일"]);
+    if (s.weights.length) { var wc = Math.round((s.weights[s.weights.length - 1] - s.weights[0]) * 10) / 10; cells.push(["체중 평균 · 주 안 변화", repAvg(s.weights).toFixed(1) + "kg · " + (wc > 0 ? "+" : "") + wc + "kg"]); }
+    if (s.waists.length) { var ac = Math.round((s.waists[s.waists.length - 1] - s.waists[0]) * 10) / 10; cells.push(["허리둘레 · 주 안 변화", s.waists[s.waists.length - 1].toFixed(1) + "cm · " + (ac > 0 ? "+" : "") + ac + "cm"]); }
+    if (s.meals) cells.push(["식사 기록", s.meals + "개 · 약 " + Math.round(s.kcal) + "kcal"]);
+    $("reportStats").innerHTML = cells.map(function (c) { return '<div class="stat"><span class="muted">' + esc(c[0]) + "</span><b>" + esc(c[1]) + "</b></div>"; }).join("");
+    var h = "<tr><th>날짜</th><th>운동</th><th>분</th><th>식단</th><th>야식</th><th>잠든</th></tr>";
+    s.rows.forEach(function (row) {
+      var k = row[0], r = row[1] || {};
+      var dd = parseIso(k);
+      var ex = [r.morning, r.evening].filter(function (v) { return v && String(v).trim() !== ""; }).join(" / ");
+      h += "<tr><td>" + k.slice(5).replace("-", "/") + " (" + WD[dd.getDay()] + ")</td><td>" + esc(ex) + "</td><td>" + (r.minutes != null ? r.minutes : "") + "</td><td>" + (r.diet != null && r.diet !== "" ? r.diet + "/6" : "") + "</td><td>" + (r.snack && hadSnack(r) ? "O" : "") + "</td><td>" + esc(r.slept || "") + "</td></tr>";
+    });
+    $("reportTable").innerHTML = h;
+    var md = ["# 자기관리 주간 보고서 (" + mon.slice(5).replace("-", "/") + " ~ " + sun.slice(5).replace("-", "/") + ")", ""];
+    cells.forEach(function (c) { md.push("- " + c[0] + ": " + c[1]); });
+    md.push("- 잘된 점 하나:", "- 다음 주에 하나만 바꿀 것:");
+    $("reportText").value = md.join("\n");
+  }
+  function renderRecent() {
+    var ks = Object.keys(state.days).sort().reverse().slice(0, 10);
+    var h = "<tr><th>날짜</th><th>체중</th><th>운동</th><th>분</th><th>식단</th><th>야식</th><th>수면</th></tr>";
+    if (!ks.length) h += '<tr><td colspan="7" class="muted">아직 기록이 없어</td></tr>';
+    ks.forEach(function (k) {
+      var r = state.days[k];
+      var ex = [r.morning, r.evening].filter(function (v) { return v && NO.indexOf(String(v).trim()) < 0; }).join(" / ") || (didEx(r) ? "O" : "-");
+      h += '<tr data-date="' + k + '"><td>' + k.slice(5) + "</td><td>" + (r.weight != null ? r.weight : "") + "</td><td>" + esc(ex) + "</td><td>" + (r.minutes != null ? r.minutes : "") + "</td><td>" + (r.diet != null ? r.diet + "/6" : "") + "</td><td>" + (hadSnack(r) ? "O" : "") + "</td><td>" + (r.sleepHours != null ? r.sleepHours : "") + "</td></tr>";
+    });
+    if (ks.some(function (k) { return (state.days[k].sets || []).length; })) {
+      h = h.replace("</tr>", "<th>세트</th></tr>");
+      ks.forEach(function (k) {
+        var sets = state.days[k].sets || [];
+        var txt = sets.length ? sets.length + "세트 · " + sets.reduce(function (a, x) { return a + (+x.reps || 0); }, 0) + "회" : "";
+        var marker = '<tr data-date="' + k + '">';
+        var at = h.indexOf(marker);
+        if (at >= 0) { var end = h.indexOf("</tr>", at); h = h.slice(0, end) + "<td>" + txt + "</td>" + h.slice(end); }
+      });
+    }
+    $("recentTable").innerHTML = h;
+  }
+  function renderAll() { renderGoal(); renderChart(); renderWeek(); renderStreak(); renderMeals(); renderWaist(); renderReport(); renderRecent(); }
+
+  // ---------- CSV ----------
+  function csvCell(v) {
+    v = v == null ? "" : String(v);
+    return /[",\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
+  }
+  function toCSV() {
+    var lines = [COLS.join(",")];
+    Object.keys(state.days).sort().forEach(function (k) {
+      var r = state.days[k];
+      var items = Array.isArray(r.dietItems) ? r.dietItems.map(function (b) { return b ? "1" : "0"; }).join("") : "";
+      var setsStr = Array.isArray(r.sets) ? r.sets.map(function (x) { return String(x.ex).replace(/[;|]/g, " ") + "|" + x.reps; }).join(";") : "";
+      lines.push([k, r.morning, r.evening, r.minutes, r.diet, r.snack, r.slept, r.memo, r.weight, r.woke, r.sleepHours, items, setsStr, mealsToStr(r.meals), r.waist].map(csvCell).join(","));
+    });
+    return "\ufeff" + lines.join("\r\n") + "\r\n";
+  }
+  function parseCSV(text) {
+    text = String(text).replace(/^\ufeff/, "");
+    var rows = [], row = [], cur = "", q = false;
+    for (var i = 0; i < text.length; i++) {
+      var c = text[i];
+      if (q) {
+        if (c === '"') { if (text[i + 1] === '"') { cur += '"'; i++; } else q = false; }
+        else cur += c;
+      } else if (c === '"') q = true;
+      else if (c === ",") { row.push(cur); cur = ""; }
+      else if (c === "\n" || c === "\r") { if (c === "\r" && text[i + 1] === "\n") i++; row.push(cur); rows.push(row); row = []; cur = ""; }
+      else cur += c;
+    }
+    if (cur !== "" || row.length) { row.push(cur); rows.push(row); }
+    return rows.filter(function (r) { return r.some(function (v) { return v.trim() !== ""; }); });
+  }
+  function normDate(s) {
+    s = String(s || "").trim().replace(/[./]/g, "-");
+    var m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+    if (!m) return null;
+    var d = m[1] + "-" + pad(+m[2]) + "-" + pad(+m[3]);
+    return isNaN(parseIso(d)) ? null : d;
+  }
+  function normTime(s) {
+    var m = String(s || "").trim().match(/^(\d{1,2}):(\d{2})/);
+    return m ? pad(+m[1]) + ":" + m[2] : "";
+  }
+  function importCSV(text, replace) {
+    var rows = parseCSV(text);
+    if (!rows.length) return { ok: 0, skip: 0, error: "빈 파일이야" };
+    var head = rows[0].map(function (h) { return h.trim(); });
+    if (head.indexOf("날짜") < 0) return { ok: 0, skip: 0, error: "첫 줄에 '날짜' 열이 없어" };
+    var idx = function (n) { return head.indexOf(n); };
+    var next = replace ? {} : JSON.parse(JSON.stringify(state.days));
+    var ok = 0, skip = 0;
+    for (var i = 1; i < rows.length; i++) {
+      var r = rows[i], get = function (n) { var j = idx(n); return j < 0 ? "" : String(r[j] == null ? "" : r[j]).trim(); };
+      var d = normDate(get("날짜"));
+      if (!d) { skip++; continue; }
+      var itemsStr = get("식단항목"), items = null, diet = num(get("식단체크"));
+      if (/^[01]{6}$/.test(itemsStr)) { items = itemsStr.split("").map(function (c) { return c === "1"; }); diet = items.filter(Boolean).length; }
+      else if (diet != null) { items = [0, 1, 2, 3, 4, 5].map(function (k) { return k < diet; }); }
+      var rec = {
+        morning: get("아침운동"), evening: get("퇴근후운동"), minutes: num(get("운동분")),
+        diet: diet, dietItems: items, snack: get("야식"), slept: normTime(get("잠든시각")), memo: get("메모"),
+        weight: num(get("체중")), woke: normTime(get("일어난시각")), sleepHours: num(get("수면시간"))
+      };
+      if (rec.sleepHours == null) rec.sleepHours = sleepHoursCalc(rec.slept, rec.woke);
+      var setsStr = get("세트기록");
+      if (setsStr) {
+        rec.sets = setsStr.split(";").map(function (t) { var j = t.lastIndexOf("|"); return j < 0 ? null : { ex: t.slice(0, j).trim(), reps: parseInt(t.slice(j + 1), 10) || 0 }; }).filter(Boolean);
+      } else if (!replace && next[d] && next[d].sets) { rec.sets = next[d].sets; }
+      var mealsStr = get("식사기록");
+      if (mealsStr) { rec.meals = mealsFromStr(mealsStr); }
+      else if (!replace && next[d] && next[d].meals) { rec.meals = next[d].meals; }
+      rec.waist = num(get("허리둘레"));
+      if (isEmptyRec(rec) && !(rec.sets && rec.sets.length) && !(rec.meals && rec.meals.length)) { if (replace) next[d] = rec; if (!replace && !next[d]) next[d] = rec; ok++; continue; }
+      next[d] = rec; ok++;
+    }
+    state.days = next; save();
+    return { ok: ok, skip: skip };
+  }
+  function download(name, text, type) {
+    var blob = new Blob([text], { type: type || "text/csv;charset=utf-8" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  }
+  function readFile(input, cb) {
+    var f = input.files && input.files[0]; if (!f) return;
+    var fr = new FileReader();
+    fr.onload = function () { cb(String(fr.result)); input.value = ""; };
+    fr.readAsText(f, "utf-8");
+  }
+
+  // ---------- 이벤트 ----------
+  function init() {
+    buildDietChecks();
+    buildMealMenu();
+    $("reportPrev").onclick = function () { reportOffset--; renderReport(); };
+    $("reportNext").onclick = function () { reportOffset++; renderReport(); };
+    $("reportThis").onclick = function () { reportOffset = 0; renderReport(); };
+    $("reportDownload").onclick = function () { var mon = reportMonday(); download("주간보고서_" + mon + ".md", $("reportText").value, "text/markdown;charset=utf-8"); toast("보고서 파일을 저장했어"); };
+    $("reportCopy").onclick = function () {
+      var t = $("reportText").value;
+      if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(t).then(function () { toast("보고서를 복사했어"); }, function () { $("reportText").select(); toast("아래 글을 길게 눌러 복사해 줘"); }); }
+      else { $("reportText").select(); toast("아래 글을 길게 눌러 복사해 줘"); }
+    };
+    applyTheme();
+    $("themeBtn").onclick = function () { state.settings.theme = currentTheme() === "dark" ? "light" : "dark"; save(); applyTheme(); };
+    $("mealMenu").addEventListener("change", mealMenuChanged);
+    $("mealAdd").onclick = addMeal;
+    $("mealList").addEventListener("click", function (e) { var b = e.target.closest("[data-meal-del]"); if (!b) return; var d = mealDay(); var r = state.days[d]; if (!r || !Array.isArray(r.meals)) return; r.meals.splice(+b.getAttribute("data-meal-del"), 1); if (!r.meals.length) delete r.meals; if (state.days[d] && isEmptyRec(r) && !(r.sets && r.sets.length) && !r.meals) delete state.days[d]; save(); renderMeals(); renderRecent(); });
+    fillForm(todayIso());
+    $("date").addEventListener("change", function () { if (this.value) fillForm(this.value); });
+    $("prevDay").onclick = function () { fillForm(addDays($("date").value, -1)); };
+    $("nextDay").onclick = function () { fillForm(addDays($("date").value, 1)); };
+    $("todayBtn").onclick = function () { fillForm(todayIso()); };
+    $("saveBtn").onclick = saveDay;
+    $("clearDayBtn").onclick = function () {
+      var d = $("date").value;
+      if (!state.days[d]) { fillForm(d); return; }
+      if (!confirm(d + " 기록을 비울까?")) return;
+      delete state.days[d]; save(); fillForm(d); toast("비웠어");
+    };
+    $("fillRoutine").onclick = function () {
+      var p = PLAN[parseIso($("date").value).getDay()];
+      $("morning").value = p.morning; $("evening").value = p.evening;
+    };
+    $("restBtn").onclick = function () { $("morning").value = "휴식"; $("evening").value = "휴식"; $("minutes").value = "0"; };
+    $("slept").onchange = sleepHint; $("woke").onchange = sleepHint;
+    $("saveGoal").onclick = function () {
+      state.settings.startWeight = num($("startWeight").value);
+      state.settings.goalWeight = num($("goalWeight").value);
+      save(); renderGoal(); renderChart(); toast("목표 저장했어");
+    };
+    $("range7").onclick = function () { range = 7; renderChart(); };
+    $("range30").onclick = function () { range = 30; renderChart(); };
+    $("recentTable").addEventListener("click", function (e) {
+      var tr = e.target.closest("tr[data-date]"); if (tr) { fillForm(tr.getAttribute("data-date")); window.scrollTo({ top: 0, behavior: "smooth" }); }
+    });
+    $("exportBtn").onclick = function () { download("selfcare_log_" + todayIso() + ".csv", toCSV()); toast("CSV 파일을 만들었어"); };
+    $("importBtn").onclick = function () { $("importFile").click(); };
+    $("importFile").onchange = function () {
+      var rep = $("importReplace").checked;
+      readFile(this, function (t) {
+        var res = importCSV(t, rep);
+        if (res.error) return toast(res.error);
+        fillForm($("date").value); toast(res.ok + "일 가져왔어" + (res.skip ? " · 건너뜀 " + res.skip + "줄" : ""));
+      });
+    };
+    $("backupBtn").onclick = function () { download("selfcare_backup_" + todayIso() + ".json", JSON.stringify(state, null, 1), "application/json"); };
+    $("restoreBtn").onclick = function () { $("restoreFile").click(); };
+    $("restoreFile").onchange = function () {
+      readFile(this, function (t) {
+        try { var s = JSON.parse(t); if (!s || typeof s.days !== "object") throw 0; state = { days: s.days, settings: s.settings || {} }; save(); fillForm($("date").value); toast("백업을 불러왔어"); }
+        catch (e) { toast("백업 파일 형식이 아니야"); }
+      });
+    };
+  }
+
+  // 점검용으로 밖에서 부를 수 있게
+  window.SelfcareApp = { toCSV: toCSV, importCSV: importCSV, parseCSV: parseCSV, sleepHoursCalc: sleepHoursCalc, getState: function () { return state; }, fillForm: fillForm };
+  window.SelfcareApp.reload = function () { state = load(); fillForm($("date").value || todayIso()); };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
+})();
+</script>
+<script>
+// 오프라인용 서비스 워커: http(s)에서 열었을 때만 등록 (file:// 은 브라우저가 막음)
+if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
+  window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
+}
+</script>
+
+<script>
+(function () {
+  "use strict";
+  var KEY = "saybis_selfcare_v1";
+  var $ = function (id) { return document.getElementById(id); };
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+  function iso(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+  function parseIso(s) { var p = String(s).split("-").map(Number); return new Date(p[0], p[1] - 1, p[2]); }
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function toast(t) { var m = $("msg"); m.textContent = t; m.classList.add("show"); clearTimeout(toast._t); toast._t = setTimeout(function () { m.classList.remove("show"); }, 2200); }
+  function loadState() { try { var s = JSON.parse(localStorage.getItem(KEY) || "null"); if (s && typeof s === "object") { s.days = s.days || {}; s.settings = s.settings || {}; return s; } } catch (e) {} return { days: {}, settings: {} }; }
+  function saveState(s) { localStorage.setItem(KEY, JSON.stringify(s)); }
+  function selectedDate() { return $("date").value || iso(new Date()); }
+  var DOW = ["일", "월", "화", "수", "목", "금", "토"];
+  // selfcare_3week_routine.md 4번 주간 계획의 퇴근 후 운동
+  var DAY_PLAN = { 0: "휴식", 1: "걷기 15분", 2: "근력 루틴", 3: "걷기 15분", 4: "계단 + 걷기", 5: "근력 루틴", 6: "산책 30분" };
+
+  // ================= 1) 운동 추천 =================
+  // 초보 기준 운동 데이터. kind: cardio(유산소·전신) / strength(근력) / core(코어) / mobility(풀기)
+  // eq: none(맨몸) / dumbbell(덤벨) / machine(헬스장 기구)
+  var EX = {
+    march:    { n: "제자리 걷기", eq: "none", kind: "cardio", r: [1, 2], u: "분" },
+    jj:       { n: "점핑잭 (무릎 부담되면 스텝 잭)", eq: "none", kind: "cardio", r: [30, 40], u: "초" },
+    kneeup:   { n: "무릎 높이 들며 제자리 뛰기", eq: "none", kind: "cardio", r: [30, 40], u: "초" },
+    squat:    { n: "스쿼트", eq: "none", kind: "strength", r: [10, 15], u: "회" },
+    wallpush: { n: "벽 푸시업", eq: "none", kind: "strength", r: [10, 12], u: "회" },
+    kneepush: { n: "무릎 대고 푸시업", eq: "none", kind: "strength", r: [6, 10], u: "회" },
+    lunge:    { n: "런지 (좌우 번갈아)", eq: "none", kind: "strength", r: [8, 10], u: "회씩" },
+    bridge:   { n: "힙 브리지", eq: "none", kind: "strength", r: [12, 15], u: "회" },
+    plank:    { n: "플랭크", eq: "none", kind: "core", r: [20, 30], u: "초" },
+    sideplank:{ n: "사이드 플랭크 (좌우)", eq: "none", kind: "core", r: [20, 20], u: "초씩" },
+    deadbug:  { n: "데드버그", eq: "none", kind: "core", r: [8, 10], u: "회씩" },
+    birddog:  { n: "버드독", eq: "none", kind: "core", r: [8, 10], u: "회씩" },
+    mountain: { n: "마운틴 클라이머 (천천히)", eq: "none", kind: "cardio", r: [20, 30], u: "초" },
+    burpee:   { n: "버피 (점프 없이 해도 됨)", eq: "none", kind: "cardio", r: [6, 8], u: "회" },
+    stretch:  { n: "목·가슴·햄스트링 스트레칭", eq: "none", kind: "mobility", r: [1, 2], u: "분" },
+    catcow:   { n: "고양이 자세·등 펴기", eq: "none", kind: "mobility", r: [1, 1], u: "분" },
+    gsq:      { n: "맨몸 스쿼트", eq: "none", kind: "strength", r: [12, 15], u: "회" },
+    walk:     { n: "빠르게 걷기", eq: "none", kind: "cardio", r: [5, 10], u: "분" },
+    stairs:   { n: "계단 오르내리기", eq: "none", kind: "cardio", r: [3, 5], u: "분" },
+    goblet:   { n: "덤벨 고블릿 스쿼트", eq: "dumbbell", kind: "strength", r: [10, 12], u: "회" },
+    dbrow:    { n: "덤벨 로우 (한 팔씩)", eq: "dumbbell", kind: "strength", r: [10, 12], u: "회씩" },
+    dbpress:  { n: "덤벨 숄더 프레스", eq: "dumbbell", kind: "strength", r: [8, 12], u: "회" },
+    rdl:      { n: "덤벨 루마니안 데드리프트", eq: "dumbbell", kind: "strength", r: [10, 12], u: "회" },
+    dblunge:  { n: "덤벨 들고 런지", eq: "dumbbell", kind: "strength", r: [8, 8], u: "회씩" },
+    dbswing:  { n: "덤벨 스윙 (가벼운 무게)", eq: "dumbbell", kind: "cardio", r: [12, 15], u: "회" },
+    treadmill:{ n: "트레드밀 빠르게 걷기 (경사 약간)", eq: "machine", kind: "cardio", r: [8, 12], u: "분" },
+    bike:     { n: "실내 자전거", eq: "machine", kind: "cardio", r: [8, 10], u: "분" },
+    legpress: { n: "레그 프레스 (가벼운 무게)", eq: "machine", kind: "strength", r: [10, 12], u: "회" },
+    latpull:  { n: "랫 풀다운 (가벼운 무게)", eq: "machine", kind: "strength", r: [10, 12], u: "회" },
+    chestpress:{ n: "체스트 프레스 머신 (가벼운 무게)", eq: "machine", kind: "strength", r: [10, 12], u: "회" }
+  };
+  var POOLS = {
+    home: {
+      warm: ["march", "catcow"],
+      cardio: ["jj", "kneeup", "mountain", "burpee", "march"],
+      strengthNone: ["squat", "wallpush", "lunge", "bridge", "kneepush"],
+      strengthDb: ["goblet", "dbrow", "dbpress", "rdl", "dblunge", "dbswing"],
+      core: ["plank", "deadbug", "sideplank", "birddog"],
+      cool: ["stretch"]
+    },
+    gym: {
+      warm: ["treadmill", "catcow"],
+      cardio: ["treadmill", "bike", "stairs", "dbswing"],
+      strengthNone: ["gsq", "lunge", "bridge", "wallpush"],
+      strengthDb: ["goblet", "dbrow", "dbpress", "rdl", "legpress", "latpull", "chestpress", "dblunge"],
+      core: ["plank", "deadbug", "sideplank", "birddog"],
+      cool: ["stretch"]
+    }
+  };
+  // 시간·목표별 구성
+  var TEMPLATES = {
+    loss:     { 10: { rounds: 2, cardio: 2, strength: 1, core: 1, work: 30, rest: 15 }, 20: { rounds: 3, cardio: 2, strength: 2, core: 1, work: 40, rest: 20 }, 30: { rounds: 4, cardio: 3, strength: 2, core: 1, work: 40, rest: 20 } },
+    habit:    { 10: { rounds: 1, cardio: 1, strength: 2, core: 1, work: 30, rest: 20 }, 20: { rounds: 2, cardio: 1, strength: 3, core: 1, work: 40, rest: 20 }, 30: { rounds: 3, cardio: 2, strength: 3, core: 1, work: 40, rest: 20 } },
+    strength: { 10: { rounds: 2, cardio: 0, strength: 3, core: 1, work: 40, rest: 30 }, 20: { rounds: 3, cardio: 0, strength: 4, core: 1, work: 40, rest: 30 }, 30: { rounds: 4, cardio: 1, strength: 4, core: 2, work: 40, rest: 30 } }
+  };
+  var rec = { place: "home", goal: "loss", time: "20", last: null };
+
+  function pickRotating(list, count, offset) {
+    var out = [];
+    if (!list.length) return out;
+    for (var i = 0; i < count; i++) out.push(list[(offset + i) % list.length]);
+    return out;
+  }
+  function dayIndex(d) { return Math.floor(parseIso(d).getTime() / 86400000); }
+
+  function recommend(dateStr, place, goal, time, dumbbell) {
+    var pool = POOLS[place], tpl = TEMPLATES[goal][+time], wd = parseIso(dateStr).getDay();
+    var off = dayIndex(dateStr);
+    var useDb = place === "gym" || dumbbell;
+    var strengthPool = useDb ? pool.strengthDb.concat(pool.strengthNone.slice(0, 2)) : pool.strengthNone;
+    // 3주 루틴 연결: 근력 루틴 요일(화·금)은 근력 +1, 유산소·유산소 요일은 유산소 +1 (시간 10분이면 그대로)
+    var plan = DAY_PLAN[wd], adj = "";
+    var nCardio = tpl.cardio, nStrength = tpl.strength;
+    if (+time >= 20 && /근력/.test(plan)) { nStrength += 1; adj = "오늘은 3주 루틴상 근력 루틴 날이라 근력 운동을 하나 더 넣었어."; }
+    else if (+time >= 20 && /걷기|계단|산책/.test(plan)) { nCardio += 1; adj = "오늘은 3주 루틴상 " + plan + " 날이라 유산소를 하나 더 넣었어. 추천 루틴 뒤에 " + plan + "를 이어서 해도 좋아."; }
+    else if (wd === 0) { adj = "일요일은 3주 루틴상 휴식일이야. 가볍게만 하거나 쉬어도 돼."; }
+    var lvl = +time === 30 ? 1 : 0; // 30분이면 횟수 조금 더
+    var fmt = function (id) { var e = EX[id]; var a = e.r[lvl]; return { id: id, name: e.n, amount: e.r[0] === e.r[1] ? e.r[0] + e.u : a + e.u, kind: e.kind, eq: e.eq }; };
+    var circuit = [];
+    pickRotating(pool.cardio, nCardio, off).forEach(function (id) { circuit.push(fmt(id)); });
+    pickRotating(strengthPool, nStrength, off + 1).forEach(function (id) { circuit.push(fmt(id)); });
+    pickRotating(pool.core, tpl.core, off + 2).forEach(function (id) { circuit.push(fmt(id)); });
+    return {
+      date: dateStr, wd: wd, place: place, goal: goal, time: +time, plan: plan, adj: adj,
+      rounds: tpl.rounds, work: tpl.work, rest: tpl.rest,
+      warm: pool.warm.map(fmt), circuit: circuit, cool: pool.cool.map(fmt),
+      dumbbell: useDb
+    };
+  }
+
+  function renderRec() {
+    var d = selectedDate(), wd = parseIso(d).getDay();
+    $("recDay").textContent = (parseIso(d).getMonth() + 1) + "/" + parseIso(d).getDate() + " (" + DOW[wd] + ") · 루틴: " + DAY_PLAN[wd];
+    if (!rec.last) return;
+    var R = rec.last;
+    var placeName = R.place === "gym" ? "헬스장" : "집", goalName = { loss: "감량 위주", habit: "습관 들이기", strength: "근력 위주" }[R.goal];
+    var li = function (x) { return '<div class="rec-item"><span>' + esc(x.name) + (x.eq === "dumbbell" ? ' <span class="pill">덤벨</span>' : x.eq === "machine" ? ' <span class="pill">기구</span>' : "") + '</span><span class="amt">' + esc(x.amount) + "</span></div>"; };
+    var h = '<div><b>' + placeName + " · " + goalName + " · " + R.time + "분</b></div>";
+    if (R.adj) h += '<div class="muted" style="margin-top:4px">' + esc(R.adj) + "</div>";
+    h += '<div class="rec-block"><h3>1. 준비 운동 (2~3분)</h3>' + R.warm.map(li).join("") + "</div>";
+    h += '<div class="rec-block"><h3>2. 본 운동 · 아래 순서대로 ' + R.rounds + "라운드 (운동 " + R.work + "초 / 휴식 " + R.rest + "초)</h3>" + R.circuit.map(li).join("") + "</div>";
+    h += '<div class="rec-block"><h3>3. 마무리 (2분)</h3>' + R.cool.map(li).join("") + "</div>";
+    $("recOut").innerHTML = h;
+    $("recActions").hidden = false;
+  }
+  function segInit(id, key, after) {
+    $(id).addEventListener("click", function (e) {
+      var b = e.target.closest("button[data-v]"); if (!b) return;
+      rec[key] = b.getAttribute("data-v");
+      Array.prototype.forEach.call($(id).querySelectorAll("button"), function (x) { x.classList.toggle("on", x === b); });
+      if (after) after();
+    });
+  }
+  function recalcIfShown() { if (rec.last) { rec.last = recommend(selectedDate(), rec.place, rec.goal, rec.time, $("recDumbbell").checked); renderRec(); } }
+  function recSummary(R) {
+    var names = R.circuit.map(function (x) { return x.name.replace(/ \(.*\)/, ""); });
+    return (R.place === "gym" ? "헬스장" : "집") + " " + R.time + "분: " + names.slice(0, 4).join("·") + (names.length > 4 ? " 외" : "");
+  }
+  function initRec() {
+    segInit("recPlace", "place", recalcIfShown); segInit("recGoal", "goal", recalcIfShown); segInit("recTime", "time", recalcIfShown);
+    $("recBtn").onclick = function () { rec.last = recommend(selectedDate(), rec.place, rec.goal, rec.time, $("recDumbbell").checked); renderRec(); };
+    $("recDumbbell").onchange = recalcIfShown;
+    $("recToLog").onclick = function () {
+      if (!rec.last) return;
+      var R = rec.last, txt = recSummary(R);
+      var hour = new Date().getHours();
+      var target = (selectedDate() === iso(new Date()) && hour < 12) ? "morning" : "evening";
+      var cur = $(target).value.trim();
+      $(target).value = cur && cur !== "휴식" ? cur + " + " + txt : txt;
+      if ($("minutes").value === "" || $("minutes").value === "0") $("minutes").value = String(R.time);
+      toast((target === "morning" ? "아침" : "퇴근 후") + " 운동 칸에 넣었어. 저장 버튼을 눌러 줘");
+    };
+    $("recToTimer").onclick = function () {
+      if (!rec.last) return;
+      var R = rec.last;
+      $("tWork").value = R.work; $("tRest").value = R.rest; $("tSets").value = R.circuit.length; $("tRounds").value = R.rounds;
+      timer.reset(); timerTotal();
+      $("timerCard").scrollIntoView({ behavior: "smooth" });
+      toast("운동 " + R.work + "초 · 휴식 " + R.rest + "초 · " + R.circuit.length + "세트 · " + R.rounds + "라운드로 맞췄어");
+    };
+    $("date").addEventListener("change", function () { recalcIfShown(); renderRec(); renderSets(); });
+    ["prevDay", "nextDay", "todayBtn"].forEach(function (id) { $(id).addEventListener("click", function () { setTimeout(function () { recalcIfShown(); renderRec(); renderSets(); }, 0); }); });
+    $("recentTable").addEventListener("click", function () { setTimeout(function () { recalcIfShown(); renderRec(); renderSets(); }, 0); });
+    renderRec();
+  }
+
+  // ================= 2) 인터벌 타이머 =================
+  var PRESETS = {
+    tabata:  { work: 20, rest: 10, sets: 8, rounds: 1, prep: 5, roundRest: 60 },
+    hiit30:  { work: 30, rest: 30, sets: 6, rounds: 1, prep: 5, roundRest: 60 },
+    hiit40:  { work: 40, rest: 20, sets: 6, rounds: 2, prep: 5, roundRest: 90 },
+    circuit: { work: 45, rest: 15, sets: 5, rounds: 3, prep: 10, roundRest: 60 }
+  };
+  function buildPhases(c) {
+    var ph = [];
+    if (c.prep > 0) ph.push({ type: "prep", sec: c.prep, round: 1, set: 1 });
+    for (var r = 1; r <= c.rounds; r++) {
+      for (var s = 1; s <= c.sets; s++) {
+        ph.push({ type: "work", sec: c.work, round: r, set: s });
+        var last = r === c.rounds && s === c.sets;
+        if (last) continue;
+        if (s === c.sets) { if (c.roundRest > 0) ph.push({ type: "rest", sec: c.roundRest, round: r, set: s, between: true }); }
+        else if (c.rest > 0) ph.push({ type: "rest", sec: c.rest, round: r, set: s });
+      }
+    }
+    return ph;
+  }
+  function readTimerCfg() {
+    var v = function (id, def, min, max) { var n = parseInt($(id).value, 10); if (!isFinite(n)) n = def; return Math.max(min, Math.min(max, n)); };
+    return { work: v("tWork", 20, 1, 3600), rest: v("tRest", 10, 0, 3600), sets: v("tSets", 8, 1, 50), rounds: v("tRounds", 1, 1, 20), prep: v("tPrep", 5, 0, 60), roundRest: v("tRoundRest", 60, 0, 600) };
+  }
+  var audioCtx = null;
+  function beep(freq, ms, times) {
+    if (!$("tSound").checked) return;
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+      audioCtx = audioCtx || new AC();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      for (var i = 0; i < (times || 1); i++) {
+        var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        var t0 = audioCtx.currentTime + i * (ms / 1000 + 0.08);
+        o.type = "sine"; o.frequency.value = freq;
+        g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.5, t0 + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t0 + ms / 1000);
+        o.connect(g); g.connect(audioCtx.destination); o.start(t0); o.stop(t0 + ms / 1000 + 0.02);
+      }
+    } catch (e) {}
+  }
+  function vibe(p) { if (!$("tVibe").checked) return; try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) {} }
+  var wakeLock = null;
+  function wakeAcquire() {
+    if (!("wakeLock" in navigator)) { $("wakeInfo").textContent = "화면 켜짐 유지 미지원"; return; }
+    navigator.wakeLock.request("screen").then(function (w) { wakeLock = w; $("wakeInfo").textContent = "화면 켜짐 유지 중"; w.addEventListener("release", function () { if (wakeLock === w) { wakeLock = null; $("wakeInfo").textContent = ""; } }); }).catch(function () { $("wakeInfo").textContent = "화면 켜짐 유지 실패"; });
+  }
+  function wakeRelease() { if (wakeLock) { try { wakeLock.release(); } catch (e) {} wakeLock = null; } if ($("wakeInfo").textContent === "화면 켜짐 유지 중") $("wakeInfo").textContent = ""; }
+  document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible" && timer.running) wakeAcquire(); });
+
+  var timer = {
+    phases: [], idx: 0, running: false, endAt: 0, remainMs: 0, tickId: null, lastShown: null, finished: false, workDoneMs: 0, cfg: null,
+    reset: function () {
+      this.stopTick(); this.running = false; this.finished = false; this.workDoneMs = 0;
+      this.cfg = readTimerCfg(); this.phases = buildPhases(this.cfg); this.idx = 0;
+      this.remainMs = this.phases.length ? this.phases[0].sec * 1000 : 0; this.lastShown = null;
+      wakeRelease(); $("tStart").textContent = "시작"; this.draw();
+    },
+    start: function () {
+      if (this.finished || !this.phases.length) this.reset();
+      beep(660, 60, 1); // 사용자 동작 안에서 오디오 준비
+      this.running = true; this.endAt = Date.now() + this.remainMs;
+      $("tStart").textContent = "일시정지"; wakeAcquire();
+      var self = this; this.stopTick(); this.tickId = setInterval(function () { self.tick(); }, 200); this.tick();
+    },
+    pause: function () {
+      if (!this.running) return;
+      this.remainMs = Math.max(0, this.endAt - Date.now()); this.running = false; this.stopTick();
+      $("tStart").textContent = "계속"; wakeRelease(); this.draw();
+    },
+    stopTick: function () { if (this.tickId) { clearInterval(this.tickId); this.tickId = null; } },
+    tick: function () {
+      if (!this.running) return;
+      var now = Date.now();
+      while (this.running && now >= this.endAt) {
+        var cur = this.phases[this.idx];
+        if (this.idx >= this.phases.length - 1) { this.finish(); return; }
+        this.idx++;
+        var nx = this.phases[this.idx];
+        this.endAt += nx.sec * 1000;
+        if (nx.type === "work") { beep(880, 180, 1); vibe(200); }
+        else { beep(520, 180, 2); vibe([120, 80, 120]); }
+      }
+      var left = Math.ceil((this.endAt - now) / 1000);
+      if (left <= 3 && left >= 1 && left !== this.lastShown && this.phases[this.idx].type !== "prep") { beep(700, 70, 1); }
+      this.draw();
+    },
+    finish: function () {
+      this.running = false; this.finished = true; this.stopTick(); this.remainMs = 0;
+      beep(990, 250, 3); vibe([300, 120, 300, 120, 500]); wakeRelease();
+      $("tStart").textContent = "다시 시작"; this.draw();
+      toast("운동 끝! 수고했어");
+    },
+    draw: function () {
+      var box = $("timerBox"), ph = this.phases[this.idx];
+      var total = this.phases.reduce(function (s, p) { return s + p.sec; }, 0);
+      if (!ph) { return; }
+      var leftMs = this.running ? Math.max(0, this.endAt - Date.now()) : this.remainMs;
+      var left = this.finished ? 0 : Math.ceil(leftMs / 1000);
+      this.lastShown = left;
+      var label = { prep: "준비", work: "운동", rest: ph.between ? "라운드 휴식" : "휴식" }[ph.type];
+      $("timerPhase").textContent = this.finished ? "완료 🎉" : label + (this.running ? "" : (this.idx === 0 && leftMs === ph.sec * 1000 ? "" : " · 일시정지"));
+      $("timerLeft").textContent = this.finished ? "끝" : String(left);
+      box.className = this.finished ? "done" : ph.type;
+      $("timerInfo").textContent = "라운드 " + ph.round + "/" + this.cfg.rounds + " · 세트 " + ph.set + "/" + this.cfg.sets;
+      var nx = this.phases[this.idx + 1];
+      $("timerNext").textContent = this.finished ? "총 " + Math.round(total / 60 * 10) / 10 + "분" : (nx ? "다음: " + ({ prep: "준비", work: "운동", rest: nx.between ? "라운드 휴식" : "휴식" }[nx.type]) + " " + nx.sec + "초" : "다음: 끝");
+    }
+  };
+  function timerTotal() {
+    var c = readTimerCfg(), ph = buildPhases(c);
+    var total = ph.reduce(function (s, p) { return s + p.sec; }, 0);
+    var work = ph.filter(function (p) { return p.type === "work"; }).reduce(function (s, p) { return s + p.sec; }, 0);
+    $("timerTotal").textContent = "전체 " + Math.floor(total / 60) + "분 " + (total % 60) + "초 · 그중 운동 " + Math.floor(work / 60) + "분 " + (work % 60) + "초";
+    return { total: total, work: work };
+  }
+  function initTimer() {
+    $("timerPresets").addEventListener("click", function (e) {
+      var b = e.target.closest("button[data-p]"); if (!b) return;
+      var p = PRESETS[b.getAttribute("data-p")];
+      $("tWork").value = p.work; $("tRest").value = p.rest; $("tSets").value = p.sets; $("tRounds").value = p.rounds; $("tPrep").value = p.prep; $("tRoundRest").value = p.roundRest;
+      Array.prototype.forEach.call($("timerPresets").querySelectorAll("button"), function (x) { x.classList.toggle("on", x === b); });
+      timer.reset(); timerTotal();
+    });
+    ["tWork", "tRest", "tSets", "tRounds", "tPrep", "tRoundRest"].forEach(function (id) { $(id).addEventListener("change", function () { timer.reset(); timerTotal(); }); });
+    $("tStart").onclick = function () { if (timer.running) timer.pause(); else timer.start(); };
+    $("tReset").onclick = function () { timer.reset(); };
+    $("tToLog").onclick = function () {
+      var t = timerTotal();
+      var mins = Math.max(1, Math.round(t.work / 60));
+      if (!timer.finished && timer.idx === 0 && !timer.running) return toast("타이머를 먼저 돌려 줘");
+      var cur = parseInt($("minutes").value, 10) || 0;
+      $("minutes").value = String(cur + mins);
+      var target = new Date().getHours() < 12 ? "morning" : "evening";
+      if (!$(target).value.trim() || $(target).value.trim() === "휴식") $(target).value = "인터벌 " + mins + "분";
+      toast("운동 시간 " + mins + "분을 더했어. 저장 버튼을 눌러 줘");
+    };
+    timer.reset(); timerTotal();
+  }
+
+  // ================= 3) 횟수 카운터 =================
+  var cnt = { n: 0 };
+  function cntExName() {
+    var v = $("cntEx").value;
+    if (v === "__custom") return $("cntCustom").value.trim() || "기타 운동";
+    return v;
+  }
+  function drawCnt() { $("cntNum").textContent = String(cnt.n); }
+  function setsText(sets) {
+    var by = {}, order = [];
+    (sets || []).forEach(function (s) { if (!by[s.ex]) { by[s.ex] = []; order.push(s.ex); } by[s.ex].push(s.reps); });
+    return order.map(function (ex) { return ex + " " + by[ex].join("/") + " (합 " + by[ex].reduce(function (a, b) { return a + b; }, 0) + ")"; }).join("; ");
+  }
+  function renderSets() {
+    var d = selectedDate();
+    $("cntDate").textContent = d;
+    var st = loadState(), r = st.days[d] || {}, sets = r.sets || [];
+    if (!sets.length) { $("cntSets").innerHTML = '<li class="muted">아직 저장한 세트가 없어</li>'; return; }
+    var by = {}, order = [];
+    sets.forEach(function (s, i) { if (!by[s.ex]) { by[s.ex] = []; order.push(s.ex); } by[s.ex].push({ reps: s.reps, i: i }); });
+    $("cntSets").innerHTML = order.map(function (ex) {
+      var arr = by[ex], sum = arr.reduce(function (a, b) { return a + b.reps; }, 0);
+      return "<li><b>" + esc(ex) + "</b> " + arr.map(function (x) { return x.reps; }).join(" / ") + ' · 합 ' + sum + ' <button class="ghost sm" type="button" data-del="' + arr[arr.length - 1].i + '">마지막 세트 지우기</button></li>';
+    }).join("");
+  }
+  function mergeSetsIntoDay(d) {
+    // 세트 기록은 state.days[d].sets 에 저장되고, 요약은 메모 뒤에 자동으로 붙지 않도록 따로 보여 줌.
+    // 운동 종류 칸이 비어 있으면 세트 운동 이름을 퇴근 후(또는 아침) 칸에 채워 줌.
+    var st = loadState(), r = st.days[d]; if (!r) return;
+    var names = []; (r.sets || []).forEach(function (s) { if (names.indexOf(s.ex) < 0) names.push(s.ex); });
+    var tag = "카운터: " + names.join("·");
+    var NOX = ["", "휴식", "X", "x"];
+    if (NOX.indexOf(String(r.evening || "").trim()) >= 0 && NOX.indexOf(String(r.morning || "").trim()) >= 0) {
+      if (new Date().getHours() < 12) r.morning = tag; else r.evening = tag;
+    } else {
+      var f = NOX.indexOf(String(r.evening || "").trim()) < 0 ? "evening" : "morning";
+      if (String(r[f]).indexOf("카운터:") < 0) r[f] = r[f] + " + " + tag;
+      else r[f] = String(r[f]).replace(/카운터: [^+]*$/, tag);
+    }
+    saveState(st);
+  }
+  function initCounter() {
+    $("cntEx").onchange = function () { $("cntCustomWrap").hidden = this.value !== "__custom"; };
+    $("cntPlus").onclick = function () { cnt.n++; drawCnt(); vibeCnt(); };
+    $("cntMinus").onclick = function () { cnt.n = Math.max(0, cnt.n - 1); drawCnt(); };
+    $("cntReset").onclick = function () { cnt.n = 0; drawCnt(); };
+    $("cntSaveSet").onclick = function () {
+      if (cnt.n <= 0) return toast("횟수가 0이야");
+      var d = selectedDate(), ex = cntExName();
+      var st = loadState();
+      var r = st.days[d] || { morning: "", evening: "", minutes: null, diet: null, dietItems: null, snack: "", slept: "", woke: "", sleepHours: null, memo: "", weight: null };
+      r.sets = r.sets || [];
+      r.sets.push({ ex: ex, reps: cnt.n, at: new Date().toTimeString().slice(0, 5) });
+      st.days[d] = r; saveState(st);
+      mergeSetsIntoDay(d);
+      var saved = cnt.n; cnt.n = 0; drawCnt();
+      // 메인 화면 기록도 새로 불러오기
+      if (window.SelfcareApp && window.SelfcareApp.reload) window.SelfcareApp.reload();
+      renderSets();
+      toast(d + " 기록에 " + ex + " " + saved + "회 세트를 저장했어");
+    };
+    $("cntSets").addEventListener("click", function (e) {
+      var b = e.target.closest("button[data-del]"); if (!b) return;
+      var d = selectedDate(), st = loadState(), r = st.days[d]; if (!r || !r.sets) return;
+      r.sets.splice(+b.getAttribute("data-del"), 1);
+      if (!r.sets.length) delete r.sets;
+      saveState(st); mergeSetsIntoDay(d);
+      if (window.SelfcareApp && window.SelfcareApp.reload) window.SelfcareApp.reload();
+      renderSets();
+    });
+    drawCnt(); renderSets();
+  }
+  function vibeCnt() { try { if (navigator.vibrate) navigator.vibrate(15); } catch (e) {} }
+
+  function boot() { initRec(); initTimer(); initCounter(); }
+  window.WorkoutTools = { recommend: recommend, buildPhases: buildPhases, timer: timer, setsText: setsText, renderSets: renderSets, getCount: function () { return cnt.n; } };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
+})();
+</script>
+<script>
+/* 습관 카드: selfcare_habit_cards.md 카드 8장. 저장소(localStorage)는 쓰지 않음 */
+(function () {
+  var HABIT_CARDS = [
+    { t: "아침 시간이 없을 때", i: ["물 한 잔", "제자리 걷기 30초", "스쿼트 10회 한 세트", "벽 푸시업 10회 한 세트", "3분이면 충분해. 못 하면 저녁에 걷기만 해도 돼."] },
+    { t: "통근버스에서", i: ["자는 게 우선이면 그냥 쉬기", "깨어 있으면 발목을 천천히 돌리기", "종아리에 힘 줬다 풀기 10번"] },
+    { t: "점심 메뉴가 고민될 때", i: ["나물·쌈 먼저", "단백질 다음", "밥은 나중에, 반~한 공기", "국물은 건더기 위주"] },
+    { t: "오후 졸릴 때", i: ["물 한 잔 마시러 일어나기", "복도 한 바퀴 걷기", "창가나 계단 쪽으로 잠깐 움직이기"] },
+    { t: "퇴근 후 너무 피곤할 때", i: ["운동 계획을 10분 걷기로 줄이기", "그래도 힘들면 집에서 스트레칭 5분", "기록에는 \"휴식\"이라고 적어도 괜찮아"] },
+    { t: "회식·모임 날", i: ["모임 전 끼니는 거르지 말고 가볍게", "접시에 채소·단백질 먼저 담기", "다음 날은 굶지 말고 평소대로", "메모 칸에 \"모임\"이라고만 적기"] },
+    { t: "밤 야식이 당길 때", i: ["물 한 잔", "10분 기다리기", "그래도 배고프면 방울토마토, 삶은 달걀, 플레인 요거트 조금", "먹었다면 이유 한 줄"] },
+    { t: "잠들기 전", i: ["23:30~24:00 스트레칭 5분", "폰은 침대 말고 조금 떨어진 곳에", "늦게 누웠어도 다음 날 루틴은 그대로 이어 가기"] }
+  ];
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function ul(c) { return "<ul>" + c.i.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>"; }
+  var last = -1;
+  function pick(n) {
+    if (typeof n !== "number") { do { n = Math.floor(Math.random() * HABIT_CARDS.length); } while (n === last && HABIT_CARDS.length > 1); }
+    last = n;
+    var c = HABIT_CARDS[n], box = document.getElementById("habitPick");
+    box.hidden = false;
+    box.innerHTML = "<b>카드 " + (n + 1) + " · " + esc(c.t) + "</b>" + ul(c);
+    var items = document.querySelectorAll("#habitList .habit");
+    for (var k = 0; k < items.length; k++) items[k].classList.toggle("pick", k === n);
+    document.getElementById("habitPickBtn").textContent = "🃏 다른 카드 뽑기";
+    return n;
+  }
+  function initHabits() {
+    var list = document.getElementById("habitList");
+    if (!list) return;
+    list.innerHTML = HABIT_CARDS.map(function (c, n) {
+      return '<details class="habit" data-n="' + n + '"><summary>카드 ' + (n + 1) + " · " + esc(c.t) + "</summary>" + ul(c) + "</details>";
+    }).join("");
+    document.getElementById("habitPickBtn").addEventListener("click", function () { pick(); });
+  }
+  window.HabitCards = { cards: HABIT_CARDS, pick: pick };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initHabits); else initHabits();
+})();
+</script>
+</body>
+</html>
