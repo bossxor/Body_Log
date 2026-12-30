@@ -1,0 +1,24 @@
+{
+  "name": "bodylog",
+  "version": "0.2.0",
+  "private": true,
+  "description": "바디로그 (BodyLog) — local-first health log PWA + Android",
+  "scripts": {
+    "test": "node --test test_*.js",
+    "cap:sync": "npx cap sync android",
+    "cap:open": "npx cap open android",
+    "android:assemble": "cd android && ./gradlew assembleRelease",
+    "build:www": "node scripts/prepare-www.js"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.4.3",
+    "@capacitor/app": "^7.1.0",
+    "@capacitor/core": "^7.4.3",
+    "@capacitor/filesystem": "^7.1.4",
+    "@capacitor/haptics": "^7.0.2",
+    "@capacitor/share": "^7.0.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.4.3"
+  }
+}

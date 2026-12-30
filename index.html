@@ -10,6 +10,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="바디로그">
+<script src="native-bridge.js" defer></script>
 <style>
   :root { --bg:#f4f6fb; --card:#fff; --ink:#1f2937; --sub:#6b7280; --line:#e5e7eb; --pri:#5b8def; --pri2:#8b5cf6; --ok:#10b981; --warn:#f59e0b; }
   * { box-sizing:border-box; }
@@ -390,6 +391,7 @@
     $("savedAt").textContent = "저장됨 " + new Date().toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" });
   }
   function toast(t) { var m = $("msg"); m.textContent = t; m.classList.add("show"); clearTimeout(toast._t); toast._t = setTimeout(function () { m.classList.remove("show"); }, 2200); }
+  window.bodylogToast = toast;
 
   function pad(n) { return (n < 10 ? "0" : "") + n; }
   function iso(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
@@ -1050,7 +1052,16 @@
     return { ok: ok, skip: skip };
   }
   function download(name, text, type) {
-    var blob = new Blob([text], { type: type || "text/csv;charset=utf-8" });
+    var mime = type || "text/csv;charset=utf-8";
+    if (window.BodyLogNative && BodyLogNative.isNative()) {
+      BodyLogNative.download(name, text, mime).then(function () {
+        toast("파일을 공유 메뉴로 보냈어");
+      }).catch(function () {
+        toast("파일 저장에 실패했어");
+      });
+      return;
+    }
+    var blob = new Blob([text], { type: mime });
     var a = document.createElement("a");
     a.href = URL.createObjectURL(blob); a.download = name;
     document.body.appendChild(a); a.click();
@@ -1152,6 +1163,7 @@ if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
   function parseIso(s) { var p = String(s).split("-").map(Number); return new Date(p[0], p[1] - 1, p[2]); }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function toast(t) { var m = $("msg"); m.textContent = t; m.classList.add("show"); clearTimeout(toast._t); toast._t = setTimeout(function () { m.classList.remove("show"); }, 2200); }
+  window.bodylogToast = toast;
   function loadState() { try { var s = JSON.parse(localStorage.getItem(KEY) || "null"); if (s && typeof s === "object") { s.days = s.days || {}; s.settings = s.settings || {}; return s; } } catch (e) {} return { days: {}, settings: {} }; }
   function saveState(s) { localStorage.setItem(KEY, JSON.stringify(s)); }
   function selectedDate() { return $("date").value || iso(new Date()); }
@@ -1350,7 +1362,11 @@ if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
       }
     } catch (e) {}
   }
-  function vibe(p) { if (!$("tVibe").checked) return; try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) {} }
+  function vibe(p) {
+    if (!$("tVibe").checked) return;
+    if (window.BodyLogNative && BodyLogNative.isNative()) { BodyLogNative.vibrate(p); return; }
+    try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) {}
+  }
   var wakeLock = null;
   function wakeAcquire() {
     if (!("wakeLock" in navigator)) { $("wakeInfo").textContent = "화면 켜짐 유지 미지원"; return; }
@@ -1521,7 +1537,10 @@ if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
     });
     drawCnt(); renderSets();
   }
-  function vibeCnt() { try { if (navigator.vibrate) navigator.vibrate(15); } catch (e) {} }
+  function vibeCnt() {
+    if (window.BodyLogNative && BodyLogNative.isNative()) { BodyLogNative.vibrate(15); return; }
+    try { if (navigator.vibrate) navigator.vibrate(15); } catch (e) {}
+  }
 
   function boot() { initRec(); initTimer(); initCounter(); }
   window.WorkoutTools = { recommend: recommend, buildPhases: buildPhases, timer: timer, setsText: setsText, renderSets: renderSets, getCount: function () { return cnt.n; } };
