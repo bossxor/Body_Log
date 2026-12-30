@@ -1,8 +1,8 @@
 // 바디로그 (BodyLog) 오프라인 캐시 (세이비스, 2026-12-17)
 // http(s)로 열었을 때만 동작해. 파일을 직접(file://) 열면 서비스 워커가 등록되지 않지만,
 // 앱이 단일 HTML이라 그 경우에도 인터넷 없이 그대로 쓸 수 있어.
-const CACHE = "saybis-selfcare-v1";
-const ASSETS = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg", "./icon-192.png", "./icon-512.png"];
+const CACHE = "saybis-selfcare-v2";
+const ASSETS = ["./", "./index.html", "./native-bridge.js", "./manifest.webmanifest", "./icon.svg", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));

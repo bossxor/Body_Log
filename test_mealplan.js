@@ -1,5 +1,6 @@
 const { spawn } = require("child_process");
-const DIR = "/workspace/saybis/2026-12-17/tracker-app";
+const path = require("path");
+const DIR = __dirname;
 const PORT = 9342;
 const chrome = spawn("google-chrome", ["--headless=new", "--no-sandbox", "--disable-gpu", "--remote-debugging-port=" + PORT, "--user-data-dir=/tmp/saybis-chrome-prof10", "about:blank"], { stdio: "ignore" });
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));

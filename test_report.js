@@ -1,7 +1,8 @@
 const SEED = "(function(){var s={days:{'2026-12-15':{morning:'A',evening:'걷기',minutes:20,diet:3,snack:'',slept:'00:30',memo:''},'2026-12-17':{morning:'A',evening:'계단',minutes:25,diet:5,snack:'',slept:'23:40',weight:80.0,memo:'',meals:[{when:'점심',name:'순두부찌개 백반',kcal:575}]},'2026-12-21':{morning:'A',evening:'걷기',minutes:15,diet:4,snack:'',slept:'23:50',weight:79.6,waist:89.0,memo:''},'2026-12-22':{morning:'A',evening:'근력',minutes:30,diet:6,snack:'O',slept:'00:10',weight:79.2,memo:''},'2026-12-23':{morning:'',evening:'휴식',minutes:null,diet:2,snack:'',slept:'23:30',waist:88.4,memo:'휴식일'}},settings:{}};localStorage.setItem('saybis_selfcare_v1', JSON.stringify(s));})()";
 const { spawn } = require("child_process");
 const fs = require("fs");
-const DIR = "/workspace/saybis/2026-12-17/tracker-app";
+const path = require("path");
+const DIR = __dirname;
 const PORT = 9341;
 const chrome = spawn("google-chrome", ["--headless=new", "--no-sandbox", "--disable-gpu", "--remote-debugging-port=" + PORT, "--user-data-dir=/tmp/saybis-chrome-prof9", "about:blank"], { stdio: "ignore" });
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));

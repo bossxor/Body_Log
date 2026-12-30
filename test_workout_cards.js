@@ -1,7 +1,8 @@
 // 집 운동 20분 카드 점검 (세이비스, 2026-12-17) — home_workout_20min_cards.md 내용과 앱 화면을 대조
 const { spawn } = require("child_process");
 const fs = require("fs");
-const DIR = "/workspace/saybis/2026-12-17/tracker-app";
+const path = require("path");
+const DIR = __dirname;
 const MD = fs.readFileSync(DIR + "/../home_workout_20min_cards.md", "utf-8");
 const PORT = 9345;
 const chrome = spawn("google-chrome", ["--headless=new", "--no-sandbox", "--disable-gpu", "--remote-debugging-port=" + PORT, "--user-data-dir=/tmp/saybis-chrome-prof13", "about:blank"], { stdio: "ignore" });

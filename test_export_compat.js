@@ -4,7 +4,7 @@
 const { spawn, execFileSync } = require("child_process");
 const fs = require("fs");
 const path = require("path");
-const DIR = "/workspace/saybis/2026-12-17/tracker-app";
+const DIR = __dirname;
 const ROOT = path.dirname(DIR);
 const OUT = DIR + "/export_compat_check";
 const DL = "/tmp/saybis-export-compat-dl";

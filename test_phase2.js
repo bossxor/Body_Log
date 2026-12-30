@@ -1,5 +1,6 @@
 const { spawn, execFileSync } = require("child_process");
-const DIR = "/workspace/saybis/2026-12-17/tracker-app";
+const path = require("path");
+const DIR = __dirname;
 const PORT = 9344;
 const chrome = spawn("google-chrome", ["--headless=new", "--no-sandbox", "--disable-gpu", "--remote-debugging-port=" + PORT, "--user-data-dir=/tmp/saybis-chrome-prof12", "about:blank"], { stdio: "ignore" });
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));

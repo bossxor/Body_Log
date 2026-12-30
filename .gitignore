@@ -19,3 +19,4 @@ release-artifacts/
 .idea/
 *.iml
 .capacitor/
+saybis/

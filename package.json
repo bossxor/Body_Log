@@ -4,7 +4,7 @@
   "private": true,
   "description": "바디로그 (BodyLog) — local-first health log PWA + Android",
   "scripts": {
-    "test": "node --test test_*.js",
+    "test": "node test_app.js && node test_features.js && node test_pwa.js && node test_theme.js",
     "cap:sync": "npx cap sync android",
     "cap:open": "npx cap open android",
     "android:assemble": "cd android && ./gradlew assembleRelease",

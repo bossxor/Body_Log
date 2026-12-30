@@ -1,0 +1,102 @@
+name: Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install web deps and sync Capacitor
+        run: |
+          npm ci
+          npm run build:www
+          npx cap sync android
+
+      - name: Decode release keystore
+        env:
+          BODYLOG_KEYSTORE_BASE64: ${{ secrets.BODYLOG_KEYSTORE_BASE64 }}
+          BODYLOG_STORE_PASSWORD: ${{ secrets.BODYLOG_STORE_PASSWORD }}
+          BODYLOG_KEY_ALIAS: ${{ secrets.BODYLOG_KEY_ALIAS }}
+          BODYLOG_KEY_PASSWORD: ${{ secrets.BODYLOG_KEY_PASSWORD }}
+        run: |
+          if [ -z "${BODYLOG_KEYSTORE_BASE64}" ]; then
+            echo "Missing release keystore secrets."
+            echo "Set BODYLOG_KEYSTORE_BASE64, BODYLOG_STORE_PASSWORD, BODYLOG_KEY_ALIAS, BODYLOG_KEY_PASSWORD."
+            exit 1
+          fi
+          mkdir -p "${HOME}/.bodylog-signing"
+          echo "${BODYLOG_KEYSTORE_BASE64}" | base64 -d > "${HOME}/.bodylog-signing/bodylog-release.jks"
+          printf '%s\n' \
+            "storeFile=${HOME}/.bodylog-signing/bodylog-release.jks" \
+            "storePassword=${BODYLOG_STORE_PASSWORD}" \
+            "keyAlias=${BODYLOG_KEY_ALIAS}" \
+            "keyPassword=${BODYLOG_KEY_PASSWORD}" \
+            > "${HOME}/.bodylog-signing/keystore.properties"
+          chmod 600 "${HOME}/.bodylog-signing/bodylog-release.jks" "${HOME}/.bodylog-signing/keystore.properties"
+
+      - name: Build signed release APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon
+
+      - name: Package artifacts
+        run: |
+          mkdir -p dist
+          if [[ "${GITHUB_REF}" == refs/tags/* ]]; then
+            TAG="${GITHUB_REF_NAME#v}"
+          else
+            TAG="0.2.0-ci"
+          fi
+          APK="dist/BodyLog-${TAG}.apk"
+          cp android/app/build/outputs/apk/release/app-release.apk "${APK}"
+          (cd dist && sha256sum "BodyLog-${TAG}.apk" > "BodyLog-${TAG}.apk.sha256")
+          "${ANDROID_HOME}/build-tools/35.0.0/apksigner" verify --verbose "${APK}" \
+            || "${ANDROID_HOME}/build-tools/34.0.0/apksigner" verify --verbose "${APK}" \
+            || find "${ANDROID_HOME}/build-tools" -name apksigner -type f | head -1 | xargs -I{} {} verify --verbose "${APK}"
+          echo "TAG_NAME=${TAG}" >> "${GITHUB_ENV}"
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: BodyLog-apk
+          path: |
+            dist/*.apk
+            dist/*.sha256
+
+      - name: Publish GitHub Release (tags only)
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/*.apk
+            dist/*.sha256
+          body_path: RELEASE_NOTES_ko.md
+          draft: false
+          generate_release_notes: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
