@@ -1051,21 +1051,24 @@
     state.days = next; save();
     return { ok: ok, skip: skip };
   }
-  function download(name, text, type) {
+  function download(name, text, type, okMsg) {
     var mime = type || "text/csv;charset=utf-8";
+    var doneMsg = okMsg || "파일을 저장했어";
     if (window.BodyLogNative && BodyLogNative.isNative()) {
-      BodyLogNative.download(name, text, mime).then(function () {
-        toast("파일을 공유 메뉴로 보냈어");
+      return BodyLogNative.download(name, text, mime).then(function (res) {
+        if (res && res.canceled) toast("공유를 취소했어");
+        else toast(doneMsg);
       }).catch(function () {
         toast("파일 저장에 실패했어");
       });
-      return;
     }
     var blob = new Blob([text], { type: mime });
     var a = document.createElement("a");
     a.href = URL.createObjectURL(blob); a.download = name;
     document.body.appendChild(a); a.click();
     setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+    toast(doneMsg);
+    return Promise.resolve();
   }
   function readFile(input, cb) {
     var f = input.files && input.files[0]; if (!f) return;
@@ -1081,7 +1084,7 @@
     $("reportPrev").onclick = function () { reportOffset--; renderReport(); };
     $("reportNext").onclick = function () { reportOffset++; renderReport(); };
     $("reportThis").onclick = function () { reportOffset = 0; renderReport(); };
-    $("reportDownload").onclick = function () { var mon = reportMonday(); download("주간보고서_" + mon + ".md", $("reportText").value, "text/markdown;charset=utf-8"); toast("보고서 파일을 저장했어"); };
+    $("reportDownload").onclick = function () { var mon = reportMonday(); download("주간보고서_" + mon + ".md", $("reportText").value, "text/markdown;charset=utf-8", "보고서 파일을 저장했어"); };
     $("reportCopy").onclick = function () {
       var t = $("reportText").value;
       if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(t).then(function () { toast("보고서를 복사했어"); }, function () { $("reportText").select(); toast("아래 글을 길게 눌러 복사해 줘"); }); }
@@ -1120,7 +1123,7 @@
     $("recentTable").addEventListener("click", function (e) {
       var tr = e.target.closest("tr[data-date]"); if (tr) { fillForm(tr.getAttribute("data-date")); window.scrollTo({ top: 0, behavior: "smooth" }); }
     });
-    $("exportBtn").onclick = function () { download("selfcare_log_" + todayIso() + ".csv", toCSV()); toast("CSV 파일을 만들었어"); };
+    $("exportBtn").onclick = function () { download("selfcare_log_" + todayIso() + ".csv", toCSV(), "text/csv;charset=utf-8", "CSV 파일을 만들었어"); };
     $("importBtn").onclick = function () { $("importFile").click(); };
     $("importFile").onchange = function () {
       var rep = $("importReplace").checked;
@@ -1130,7 +1133,7 @@
         fillForm($("date").value); toast(res.ok + "일 가져왔어" + (res.skip ? " · 건너뜀 " + res.skip + "줄" : ""));
       });
     };
-    $("backupBtn").onclick = function () { download("selfcare_backup_" + todayIso() + ".json", JSON.stringify(state, null, 1), "application/json"); };
+    $("backupBtn").onclick = function () { download("selfcare_backup_" + todayIso() + ".json", JSON.stringify(state, null, 1), "application/json", "백업 파일을 만들었어"); };
     $("restoreBtn").onclick = function () { $("restoreFile").click(); };
     $("restoreFile").onchange = function () {
       readFile(this, function (t) {
@@ -1148,8 +1151,14 @@
 </script>
 <script>
 // 오프라인용 서비스 워커: http(s)에서 열었을 때만 등록 (file:// 은 브라우저가 막음)
+// Capacitor Android bundles assets in the APK — skip SW so an old cached shell
+// cannot outlive an updated native package. Web/PWA keeps the offline SW.
 if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
-  window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
+  var __bodylogNative = false;
+  try { __bodylogNative = !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform()); } catch (e) {}
+  if (!__bodylogNative) {
+    window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
+  }
 }
 </script>
 

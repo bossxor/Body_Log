@@ -3,7 +3,14 @@ const { spawn } = require("child_process");
 const fs = require("fs");
 const path = require("path");
 const DIR = __dirname;
-const MD = fs.readFileSync(DIR + "/../home_workout_20min_cards.md", "utf-8");
+const MD_PATH = path.join(DIR, "fixtures", "home_workout_20min_cards.md");
+const MD_FALLBACK = path.join(DIR, "..", "home_workout_20min_cards.md");
+const MD_FILE = fs.existsSync(MD_PATH) ? MD_PATH : MD_FALLBACK;
+if (!fs.existsSync(MD_FILE)) {
+  console.log("SKIP test_workout_cards.js :: fixtures/home_workout_20min_cards.md 없음 (이 저장소 범위 밖 문서)");
+  process.exit(0);
+}
+const MD = fs.readFileSync(MD_FILE, "utf-8");
 const PORT = 9345;
 const chrome = spawn("google-chrome", ["--headless=new", "--no-sandbox", "--disable-gpu", "--remote-debugging-port=" + PORT, "--user-data-dir=/tmp/saybis-chrome-prof13", "about:blank"], { stdio: "ignore" });
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));

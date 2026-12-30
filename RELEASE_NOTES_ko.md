@@ -42,9 +42,12 @@
 
 - 이 APK는 **프로젝트용 release 키스토어**로 서명했습니다. Android Studio 기본 디버그 키가 아닙니다.
 - 이후 같은 기기에 업데이트 설치하려면 **같은 키**로 다시 서명해야 합니다.
-- 키스토어·비밀번호는 저장소에 넣지 않았습니다. CI 재빌드에는 GitHub Secrets  
-  (`BODYLOG_KEYSTORE_BASE64`, `BODYLOG_STORE_PASSWORD`, `BODYLOG_KEY_ALIAS`, `BODYLOG_KEY_PASSWORD`)가 필요합니다.
-- Secrets가 아직 없으면 Actions 태그 빌드는 실패할 수 있습니다. 이번 릴리즈 APK는 검증된 작업 브랜치에서 직접 빌드해 첨부했습니다.
+- 키스토어·비밀번호는 저장소에 넣지 않았습니다. CI에는 GitHub Secrets  
+  (`BODYLOG_KEYSTORE_BASE64`, `BODYLOG_STORE_PASSWORD`, `BODYLOG_KEY_ALIAS`, `BODYLOG_KEY_PASSWORD`) **네 값이 모두** 필요합니다.
+- **태그(`v*`) 빌드:** Secrets가 없거나 일부만 있으면 워크플로가 **실패**합니다(조용히 debug로 넘어가지 않음).
+- **PR/수동 빌드:** Secrets가 없으면 debug APK로 CI 검증만 합니다. debug APK를 기존 릴리즈 APK 위에 덮어 설치하지 마세요.
+- 태그 이름(`vX.Y.Z`)은 `android/app/build.gradle`의 `versionName`과 같아야 합니다. 다음 릴리즈 때는 versionCode·versionName·이 노트·태그를 함께 올리세요.
+- 이미 게시한 `v0.1.0` / `v0.2.0` 릴리즈는 Actions가 다시 쓰지 않습니다.
 
 ## 확인하지 못한 항목
 
