@@ -2,7 +2,7 @@
 const { spawn } = require("child_process");
 const fs = require("fs");
 const path = require("path");
-const DIR = "/workspace/saybis/2026-12-17/tracker-app";
+const DIR = __dirname;
 const PORT = 9333;
 const chrome = spawn("google-chrome", ["--headless=new", "--no-sandbox", "--disable-gpu", "--remote-debugging-port=" + PORT, "--user-data-dir=/tmp/saybis-chrome-prof", "about:blank"], { stdio: "ignore" });
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
@@ -86,7 +86,7 @@ async function getWs() {
 
   // 7) CSV 가져오기: 기존 selfcare_log.csv (빈 기록)
   await ev("localStorage.clear()"); await goto();
-  const orig = fs.readFileSync("/workspace/saybis/2026-12-17/selfcare_log.csv", "utf8");
+  const orig = fs.readFileSync(path.join(DIR, "fixtures", "selfcare_log.csv"), "utf8");
   const r1 = await ev("JSON.stringify(window.SelfcareApp.importCSV(" + JSON.stringify(orig) + ", true))");
   check("기존 selfcare_log.csv 가져오기 21행", JSON.parse(r1).ok === 21, r1);
 

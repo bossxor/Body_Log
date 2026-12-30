@@ -1,0 +1,16 @@
+{
+  "appId": "com.bossxor.bodylog",
+  "appName": "바디로그",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": false
+  },
+  "server": {
+    "androidScheme": "https"
+  },
+  "plugins": {
+    "CapacitorHttp": {
+      "enabled": false
+    }
+  }
+}

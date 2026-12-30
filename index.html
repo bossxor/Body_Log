@@ -10,6 +10,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="바디로그">
+<script src="native-bridge.js" defer></script>
 <style>
   :root { --bg:#f4f6fb; --card:#fff; --ink:#1f2937; --sub:#6b7280; --line:#e5e7eb; --pri:#5b8def; --pri2:#8b5cf6; --ok:#10b981; --warn:#f59e0b; }
   * { box-sizing:border-box; }
@@ -390,6 +391,7 @@
     $("savedAt").textContent = "저장됨 " + new Date().toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" });
   }
   function toast(t) { var m = $("msg"); m.textContent = t; m.classList.add("show"); clearTimeout(toast._t); toast._t = setTimeout(function () { m.classList.remove("show"); }, 2200); }
+  window.bodylogToast = toast;
 
   function pad(n) { return (n < 10 ? "0" : "") + n; }
   function iso(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
@@ -1049,12 +1051,24 @@
     state.days = next; save();
     return { ok: ok, skip: skip };
   }
-  function download(name, text, type) {
-    var blob = new Blob([text], { type: type || "text/csv;charset=utf-8" });
+  function download(name, text, type, okMsg) {
+    var mime = type || "text/csv;charset=utf-8";
+    var doneMsg = okMsg || "파일을 저장했어";
+    if (window.BodyLogNative && BodyLogNative.isNative()) {
+      return BodyLogNative.download(name, text, mime).then(function (res) {
+        if (res && res.canceled) toast("공유를 취소했어");
+        else toast(doneMsg);
+      }).catch(function () {
+        toast("파일 저장에 실패했어");
+      });
+    }
+    var blob = new Blob([text], { type: mime });
     var a = document.createElement("a");
     a.href = URL.createObjectURL(blob); a.download = name;
     document.body.appendChild(a); a.click();
     setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+    toast(doneMsg);
+    return Promise.resolve();
   }
   function readFile(input, cb) {
     var f = input.files && input.files[0]; if (!f) return;
@@ -1070,7 +1084,7 @@
     $("reportPrev").onclick = function () { reportOffset--; renderReport(); };
     $("reportNext").onclick = function () { reportOffset++; renderReport(); };
     $("reportThis").onclick = function () { reportOffset = 0; renderReport(); };
-    $("reportDownload").onclick = function () { var mon = reportMonday(); download("주간보고서_" + mon + ".md", $("reportText").value, "text/markdown;charset=utf-8"); toast("보고서 파일을 저장했어"); };
+    $("reportDownload").onclick = function () { var mon = reportMonday(); download("주간보고서_" + mon + ".md", $("reportText").value, "text/markdown;charset=utf-8", "보고서 파일을 저장했어"); };
     $("reportCopy").onclick = function () {
       var t = $("reportText").value;
       if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(t).then(function () { toast("보고서를 복사했어"); }, function () { $("reportText").select(); toast("아래 글을 길게 눌러 복사해 줘"); }); }
@@ -1109,7 +1123,7 @@
     $("recentTable").addEventListener("click", function (e) {
       var tr = e.target.closest("tr[data-date]"); if (tr) { fillForm(tr.getAttribute("data-date")); window.scrollTo({ top: 0, behavior: "smooth" }); }
     });
-    $("exportBtn").onclick = function () { download("selfcare_log_" + todayIso() + ".csv", toCSV()); toast("CSV 파일을 만들었어"); };
+    $("exportBtn").onclick = function () { download("selfcare_log_" + todayIso() + ".csv", toCSV(), "text/csv;charset=utf-8", "CSV 파일을 만들었어"); };
     $("importBtn").onclick = function () { $("importFile").click(); };
     $("importFile").onchange = function () {
       var rep = $("importReplace").checked;
@@ -1119,7 +1133,7 @@
         fillForm($("date").value); toast(res.ok + "일 가져왔어" + (res.skip ? " · 건너뜀 " + res.skip + "줄" : ""));
       });
     };
-    $("backupBtn").onclick = function () { download("selfcare_backup_" + todayIso() + ".json", JSON.stringify(state, null, 1), "application/json"); };
+    $("backupBtn").onclick = function () { download("selfcare_backup_" + todayIso() + ".json", JSON.stringify(state, null, 1), "application/json", "백업 파일을 만들었어"); };
     $("restoreBtn").onclick = function () { $("restoreFile").click(); };
     $("restoreFile").onchange = function () {
       readFile(this, function (t) {
@@ -1137,8 +1151,14 @@
 </script>
 <script>
 // 오프라인용 서비스 워커: http(s)에서 열었을 때만 등록 (file:// 은 브라우저가 막음)
+// Capacitor Android bundles assets in the APK — skip SW so an old cached shell
+// cannot outlive an updated native package. Web/PWA keeps the offline SW.
 if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
-  window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
+  var __bodylogNative = false;
+  try { __bodylogNative = !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform()); } catch (e) {}
+  if (!__bodylogNative) {
+    window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
+  }
 }
 </script>
 
@@ -1152,6 +1172,7 @@ if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
   function parseIso(s) { var p = String(s).split("-").map(Number); return new Date(p[0], p[1] - 1, p[2]); }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function toast(t) { var m = $("msg"); m.textContent = t; m.classList.add("show"); clearTimeout(toast._t); toast._t = setTimeout(function () { m.classList.remove("show"); }, 2200); }
+  window.bodylogToast = toast;
   function loadState() { try { var s = JSON.parse(localStorage.getItem(KEY) || "null"); if (s && typeof s === "object") { s.days = s.days || {}; s.settings = s.settings || {}; return s; } } catch (e) {} return { days: {}, settings: {} }; }
   function saveState(s) { localStorage.setItem(KEY, JSON.stringify(s)); }
   function selectedDate() { return $("date").value || iso(new Date()); }
@@ -1350,7 +1371,11 @@ if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
       }
     } catch (e) {}
   }
-  function vibe(p) { if (!$("tVibe").checked) return; try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) {} }
+  function vibe(p) {
+    if (!$("tVibe").checked) return;
+    if (window.BodyLogNative && BodyLogNative.isNative()) { BodyLogNative.vibrate(p); return; }
+    try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) {}
+  }
   var wakeLock = null;
   function wakeAcquire() {
     if (!("wakeLock" in navigator)) { $("wakeInfo").textContent = "화면 켜짐 유지 미지원"; return; }
@@ -1521,7 +1546,10 @@ if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
     });
     drawCnt(); renderSets();
   }
-  function vibeCnt() { try { if (navigator.vibrate) navigator.vibrate(15); } catch (e) {} }
+  function vibeCnt() {
+    if (window.BodyLogNative && BodyLogNative.isNative()) { BodyLogNative.vibrate(15); return; }
+    try { if (navigator.vibrate) navigator.vibrate(15); } catch (e) {}
+  }
 
   function boot() { initRec(); initTimer(); initCounter(); }
   window.WorkoutTools = { recommend: recommend, buildPhases: buildPhases, timer: timer, setsText: setsText, renderSets: renderSets, getCount: function () { return cnt.n; } };

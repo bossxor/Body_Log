@@ -9,9 +9,11 @@
 | 파일 | 설명 |
 | --- | --- |
 | `index.html` | 앱 본체 (HTML+CSS+JS 한 파일, 외부 라이브러리·서버 없음) |
+| `native-bridge.js` | Capacitor(Android)용 내보내기·진동·뒤로가기 보조 |
 | `manifest.webmanifest` | 홈 화면 설치용 PWA 매니페스트 |
 | `icon.svg`, `icon-192.png`, `icon-512.png` | 앱 아이콘 |
 | `sw.js` | 오프라인 캐시용 서비스 워커 (http/https로 열 때만 동작) |
+| `android/` | Capacitor Android 프로젝트 |
 | `test_app.js` | 헤드리스 크롬 기본 동작 점검 (저장·목표·그래프·주간 합계·CSV) |
 | `test_pwa.js` | 서비스 워커 등록·매니페스트·오프라인 재접속 점검 |
 | `screenshot_mobile.png` | 390px 폭 모바일 화면 캡처 (점검용 가짜 기록) |
@@ -21,8 +23,19 @@
 ## 여는 방법
 1. **파일로 바로 열기:** `index.html`을 폰이나 PC로 옮겨서 브라우저로 열면 돼. 인터넷 없이 동작하고 기록도 저장돼. 단, 이 방식에서는 홈 화면 설치·서비스 워커가 안 될 수 있어.
 2. **홈 화면에 앱처럼 설치:** 파일을 웹 주소(https)로 열 수 있을 때만 설치가 돼. 어디에 올릴지는 정택님이 정하고 확인한 뒤에만 해. 이 작업에서는 올리거나 배포하지 않았어.
-3. 브라우저 데이터(방문 기록·사이트 데이터)를 지우면 기록도 지워져. 가끔 CSV나 백업(JSON)으로 내보내 두는 게 좋아.
-4. 브라우저나 기기마다 저장 공간이 따로야. 폰에서 PC로 옮길 땐 CSV 내보내기 → 가져오기를 쓰면 돼.
+3. **Android APK:** GitHub Releases의 `BodyLog-x.y.z.apk`를 설치하면 돼. 웹 자산이 APK 안에 들어 있어 서버 없이 오프라인으로 돌아. 자세한 설치·기록 이전은 `RELEASE_NOTES_ko.md`와 해당 릴리즈 노트를 봐.
+4. 브라우저 데이터(방문 기록·사이트 데이터)를 지우면 기록도 지워져. 가끔 CSV나 백업(JSON)으로 내보내 두는 게 좋아.
+5. 브라우저·웹·APK마다 저장 공간이 따로야. 옮길 땐 CSV/JSON 내보내기 → 가져오기를 쓰면 돼.
+
+## Android APK 빌드 (개발용)
+```bash
+npm ci
+npm run build:www
+npx cap sync android
+# 키스토어는 저장소 밖: ~/.bodylog-signing/keystore.properties
+cd android && ./gradlew assembleRelease
+```
+반복 빌드용 워크플로: `.github/workflows/android-release.yml` (태그 `v*` 또는 workflow_dispatch).
 
 ## 화면 구성
 - **오늘의 루틴:** 고른 날짜의 요일에 맞춰 `selfcare_3week_routine.md` 4번 주간 계획을 보여 줘. 3주 기간(12/17~01/06) 안이면 몇 주차인지도 표시하고, 기간 밖이면 요일 계획을 반복해서 보여 줘. 아침 A 메뉴와 근력 루틴은 펼쳐서 볼 수 있어.
